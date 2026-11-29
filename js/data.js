@@ -779,21 +779,29 @@ window.PBLifeData = (() => {
     const newYork = addSegment(toronto, -74.0, 40.7, 3, { area: 4, endType: 'town', townTier: 3, endCity: 'ニューヨーク', endLabel: '🗽 ニューヨーク国連本部\n最終準備拠点⑥' });
     checkpoints.push(newYork);
 
-    // ==================== 6. FINAL ATLANTIC CROSSING -> BOSS CASTLE ====================
+    // ==================== 6. FINAL ATLANTIC CROSSING -> FINAL BASE TOWN -> BOSS CASTLE ====================
     const atlanticSplit = addSegment(newYork, -58.0, 43.0, 3, {
       area: 4, travel: 'sea', endType: 'branch', endCity: '大西洋前線', endLabel: '最終進撃！\n航路 or 空路',
       branchLabels: ['🚢 大西洋・連合艦隊ルート（全員強化＆宝箱）', '✈️ 北極圏・グリーンランド空路（スキル＆宝箱！）']
     });
 
-    const [bx, by] = proj(-22.0, 64.1);
-    const bossNode = addNode({ x: bx, y: by, type: 'boss', area: 4, city: 'ラスボス城', label: '💀 ラスボス城\n地球防衛最終決戦' });
+    const [rx, ry] = proj(-24.5, 62.0);
+    const reykjavik = addNode({
+      x: rx, y: ry, type: 'town', townTier: 3, isFinalTown: true, area: 4,
+      city: 'レイキャビク最終基地', label: '🏕️ レイキャビク最終基地\nラスボス直前ショップ⑦'
+    });
+    checkpoints.push(reykjavik);
 
-    // Both final routes: ~9-10 steps!
+    const [bx, by] = proj(-13.5, 66.2);
+    const bossNode = addNode({ x: bx, y: by, type: 'boss', area: 4, city: 'ラスボス城', label: '💀 ラスボス城\n地球防衛最終決戦' });
+    nodes[reykjavik].next.push(bossNode);
+
+    // Both final routes merge at Reykjavik Final Base (~9 steps each!)
     const azores = addSegment(atlanticSplit, -28.0, 39.0, 5, { area: 4, travel: 'sea', endType: 'coop', endCity: 'アゾレス基地', patternOverride: ['coop', 'treasure', 'ally', 'good'] });
-    connectToExisting(azores, bossNode, 5, { area: 4, travel: 'sea', curve: 25, patternOverride: ['treasure', 'coop', 'ally', 'good'] });
+    connectToExisting(azores, reykjavik, 4, { area: 4, travel: 'sea', curve: 25, patternOverride: ['treasure', 'coop', 'ally', 'good'] });
 
     const greenland = addSegment(atlanticSplit, -44.0, 61.0, 5, { area: 4, travel: 'air', curve: -25, endType: 'skill', endCity: 'グリーンランド空路', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
-    connectToExisting(greenland, bossNode, 4, { area: 4, travel: 'air', patternOverride: ['coop', 'good', 'treasure'] });
+    connectToExisting(greenland, reykjavik, 4, { area: 4, travel: 'air', patternOverride: ['coop', 'good', 'treasure'] });
 
     return { nodes, checkpoints, bossNode };
   })();

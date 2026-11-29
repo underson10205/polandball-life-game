@@ -695,6 +695,46 @@ html, body {
   border-color: #d97706;
   color: #92400e;
 }
+.equip-diff-box {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 5px 7px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.equip-cur-line {
+  color: #64748b;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.equip-diff-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-weight: 800;
+  color: #334155;
+}
+.diff-up {
+  color: #059669;
+  background: #d1fae5;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.diff-down {
+  color: #dc2626;
+  background: #fee2e2;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.diff-zero {
+  color: #64748b;
+}
+.modal-card.rare-modal {
+  border-color: #d97706;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 35%);
+}
 
 /* ==================== RESULT ==================== */
 #screen-result {

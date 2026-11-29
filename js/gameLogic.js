@@ -184,6 +184,7 @@ window.PBLifeLogic = (() => {
       townShop: null,
       shopTab: 'companion', // Shared across all multiplayer screens!
       branchInfo: null,     // Shared across all multiplayer screens!
+      treasureChoice: null, // Shared across all multiplayer screens!
       modal: null,
       battle: null,
       awards: null,
@@ -232,21 +233,24 @@ window.PBLifeLogic = (() => {
     return Math.max(50, Math.round(baseCost * (1 - st.shopDiscount)));
   }
 
-  function generateTownShop(state, townTier) {
+  function generateTownShop(state, townTier, isFinalTown = false) {
     const tier = townTier || 1;
     const ownedComps = getAllOwnedCompanions(state);
     const claimedEquips = getAllClaimedEquipment(state);
     const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 
     // Companions: exclude anyone already owned by ANY player!
-    let comps = D.COMPANIONS.filter(c => !ownedComps.has(c.id) && c.tier <= tier && c.tier >= Math.max(1, tier - 1));
+    const minCompTier = isFinalTown ? 3 : Math.max(1, tier - 1);
+    let comps = D.COMPANIONS.filter(c => !ownedComps.has(c.id) && c.tier <= tier && c.tier >= minCompTier);
     if (comps.length < 5) {
       const extra = D.COMPANIONS.filter(c => !ownedComps.has(c.id) && !comps.includes(c));
       comps = comps.concat(shuffle(extra));
     }
 
     // Equipment: exclude any item already claimed/owned by ANY player!
-    const normalPool = D.EQUIPMENT.filter(e => !e.rare && !claimedEquips.has(e.id) && (e.tier === tier || (tier > 1 && e.tier === tier - 1)));
+    const normalPool = isFinalTown
+      ? D.EQUIPMENT.filter(e => !e.rare && !claimedEquips.has(e.id) && e.tier === 3)
+      : D.EQUIPMENT.filter(e => !e.rare && !claimedEquips.has(e.id) && (e.tier === tier || (tier > 1 && e.tier === tier - 1)));
     const fallbackPool = D.EQUIPMENT.filter(e => !e.rare && !claimedEquips.has(e.id));
     const pool = normalPool.length >= 5 ? normalPool : fallbackPool;
 
@@ -268,9 +272,9 @@ window.PBLifeLogic = (() => {
       }
     }
 
-    // Very rare chance (~7%) to stock 1 unclaimed Ultra-Rare Legendary item!
+    // Very rare chance (~7%, or 14% at Final Base!) to stock 1 unclaimed Ultra-Rare Legendary item!
     const rarePool = D.EQUIPMENT.filter(e => e.rare && !claimedEquips.has(e.id));
-    if (rarePool.length && Math.random() < 0.07) {
+    if (rarePool.length && Math.random() < (isFinalTown ? 0.14 : 0.07)) {
       const rareItem = pick(rarePool);
       chosenEquips.unshift(rareItem);
       if (chosenEquips.length > 8) chosenEquips.length = 8;
@@ -279,6 +283,7 @@ window.PBLifeLogic = (() => {
     const skills = D.SKILLS.filter(s => s.tier === tier || (tier > 1 && s.tier === tier - 1));
     return {
       tier,
+      isFinalTown: !!isFinalTown,
       companions: shuffle(comps).slice(0, 5).map(c => c.id),
       equipment: chosenEquips.map(e => e.id),
       skills: shuffle(skills).slice(0, 4).map(s => s.id)
@@ -291,9 +296,10 @@ window.PBLifeLogic = (() => {
 
     // If waiting at checkpoint town for other players
     if (p.waitingAtTown !== null) {
+      const townNode = D.getNode(p.waitingAtTown);
       state.subPhase = 'town_wait';
       state.shopTab = 'companion';
-      state.townShop = generateTownShop(state, D.getNode(p.waitingAtTown).townTier || 1);
+      state.townShop = generateTownShop(state, townNode.townTier || 1, !!townNode.isFinalTown);
       return { waitingAtTown: true };
     }
 
@@ -428,27 +434,55 @@ window.PBLifeLogic = (() => {
     return (eq.rare ? 1000 : 0) + eq.tier * 200 + (eq.atk || 0) * 2 + (eq.def || 0) * 2 + (eq.hp || 0) * 0.4 + (eq.mp || 0);
   }
 
-  function giveFreeEquip(state, player, tier) {
+  function pickFreeEquip(state, tier) {
     const claimed = getAllClaimedEquipment(state);
     const rarePool = D.EQUIPMENT.filter(e => e.rare && !claimed.has(e.id));
-    let chosen = null;
-
-    // Very rare chance (~8%) to discover an Ultra-Rare Legendary item from a treasure chest!
     if (rarePool.length && Math.random() < 0.08) {
-      chosen = pick(rarePool);
-    } else {
-      let pool = D.EQUIPMENT.filter(e => !e.rare && e.tier === tier && !claimed.has(e.id));
-      if (!pool.length) pool = D.EQUIPMENT.filter(e => !e.rare && e.tier <= tier && !claimed.has(e.id));
-      if (!pool.length) pool = D.EQUIPMENT.filter(e => !claimed.has(e.id));
-      if (!pool.length) {
-        const bonusGold = 800 * tier;
-        player.gold += bonusGold;
-        player.stats.totalGoldEarned += bonusGold;
-        return { equip: null, sold: true, sellGold: bonusGold };
-      }
-      chosen = pick(pool);
+      return pick(rarePool);
     }
+    let pool = D.EQUIPMENT.filter(e => !e.rare && e.tier === tier && !claimed.has(e.id));
+    if (!pool.length) pool = D.EQUIPMENT.filter(e => !e.rare && e.tier <= tier && !claimed.has(e.id));
+    if (!pool.length) pool = D.EQUIPMENT.filter(e => !claimed.has(e.id));
+    return pool.length ? pick(pool) : null;
+  }
 
+  function resolveTreasureChoice(state, pid, take) {
+    const p = state.players[pid];
+    const tc = state.treasureChoice;
+    if (!p || !tc || state.subPhase !== 'treasure_choice') return { ok: false };
+    const eq = D.getEquip(tc.equipId);
+    state.treasureChoice = null;
+    if (!eq) {
+      return { ok: true, took: false };
+    }
+    if (take) {
+      const prevMaxHp = computeStats(p).maxHp;
+      const prevMaxMp = computeStats(p).maxMp;
+      p.equip[eq.slot] = eq.id;
+      markEquipmentClaimed(state, eq.id);
+      const nextSt = computeStats(p);
+      if (nextSt.maxHp > prevMaxHp) p.hp += (nextSt.maxHp - prevMaxHp);
+      if (nextSt.maxMp > prevMaxMp) p.mp += (nextSt.maxMp - prevMaxMp);
+      clampVitals(p);
+      addLog(state, `🎁 ${p.name} は【${eq.icon} ${eq.name}】を装備した！`);
+      return { ok: true, took: true, equip: eq };
+    } else {
+      const sellGold = tc.sellGold || Math.round(eq.cost * 0.45);
+      p.gold += sellGold;
+      p.stats.totalGoldEarned += sellGold;
+      addLog(state, `💰 ${p.name} は【${eq.name}】を見送り、売却して +${sellGold}G 獲得！`);
+      return { ok: true, took: false, sellGold };
+    }
+  }
+
+  function giveFreeEquip(state, player, tier) {
+    const chosen = pickFreeEquip(state, tier);
+    if (!chosen) {
+      const bonusGold = 800 * tier;
+      player.gold += bonusGold;
+      player.stats.totalGoldEarned += bonusGold;
+      return { equip: null, sold: true, sellGold: bonusGold };
+    }
     markEquipmentClaimed(state, chosen.id);
     const curId = player.equip[chosen.slot];
     const cur = curId ? D.getEquip(curId) : null;
@@ -509,7 +543,7 @@ window.PBLifeLogic = (() => {
       p.mp = st.maxMp;
       p.waitingAtTown = node.id;
       state.shopTab = 'companion';
-      state.townShop = generateTownShop(state, node.townTier || tier);
+      state.townShop = generateTownShop(state, node.townTier || tier, !!node.isFinalTown);
       state.subPhase = 'town';
       addLog(state, `🏘️ ${c.flag} ${p.name} が【${node.label.replace('\n', ' ')}】に到着！到達ボーナス +${bonus}G & HP/MP全回復！`);
       return { kind: 'town', bonus };
@@ -559,36 +593,29 @@ window.PBLifeLogic = (() => {
     }
 
     if (node.type === 'treasure') {
-      const res = giveFreeEquip(state, p, tier);
-      if (!res.equip) {
+      const chosen = pickFreeEquip(state, tier);
+      if (!chosen) {
+        const bonusGold = 800 * tier;
+        p.gold += bonusGold;
+        p.stats.totalGoldEarned += bonusGold;
         state.modal = {
           kind: 'good',
           title: '🎁 宝箱から大量の金貨を発見！',
           body: 'レア装備はすでにすべて発見済みだったため、代わりに金貨を手に入れた！',
-          effects: [`+${res.sellGold}G 獲得！`]
+          effects: [`+${bonusGold}G 獲得！`]
         };
-        addLog(state, `🎁 ${p.name} は宝箱から +${res.sellGold}G 獲得！`);
-      } else if (!res.sold) {
-        const slotMeta = (D.EQUIP_SLOTS || []).find(s => s.id === res.equip.slot);
-        const slotLabel = slotMeta ? `${slotMeta.icon}${slotMeta.label}` : '';
-        state.modal = {
-          kind: 'good',
-          title: `${res.equip.rare ? '🌟超レア発見！！' : '🎁 宝箱から'}【${res.equip.icon} ${res.equip.name}】を発見！`,
-          body: res.equip.desc,
-          effects: [`${slotLabel}装備を更新！（ATK+${res.equip.atk} / DEF+${res.equip.def} / HP+${res.equip.hp}）`]
-        };
-        addLog(state, `🎁 ${p.name} は宝箱から【${res.equip.name}】を装備した！`);
-      } else {
-        state.modal = {
-          kind: 'good',
-          title: `🎁 宝箱から【${res.equip.icon} ${res.equip.name}】を発見！`,
-          body: '今つけている装備の方が強いので、市場で売却した！',
-          effects: [`+${res.sellGold}G 獲得！`]
-        };
-        addLog(state, `🎁 ${p.name} は宝箱の装備を売却して +${res.sellGold}G！`);
+        addLog(state, `🎁 ${p.name} は宝箱から +${bonusGold}G 獲得！`);
+        state.subPhase = 'event';
+        return state.modal;
       }
-      state.subPhase = 'event';
-      return state.modal;
+      state.treasureChoice = {
+        equipId: chosen.id,
+        sellGold: Math.round(chosen.cost * 0.45),
+        title: `${chosen.rare ? '🌟超レア発見！！' : '🎁 宝箱から'}【${chosen.icon} ${chosen.name}】を発見！`,
+        body: chosen.desc
+      };
+      state.subPhase = 'treasure_choice';
+      return { kind: 'treasure_choice', equipId: chosen.id };
     }
 
     if (node.type === 'skill') {
@@ -678,11 +705,23 @@ window.PBLifeLogic = (() => {
         }
       }
       if (e.freeEquip) {
-        const res = giveFreeEquip(state, p, tier);
-        if (!res.equip) {
-          effs.push(`装備コンプリート報酬 (+${res.sellGold}G)`);
+        const chosen = pickFreeEquip(state, tier);
+        if (chosen) {
+          clampVitals(p);
+          state.treasureChoice = {
+            equipId: chosen.id,
+            sellGold: Math.round(chosen.cost * 0.45),
+            title: `✨ ${ev.title}`,
+            body: `${ev.desc}（${chosen.icon} ${chosen.name}：${chosen.desc}）`
+          };
+          addLog(state, `✨ ${p.name}：【${ev.title}】で【${chosen.name}】を発見！`);
+          state.subPhase = 'treasure_choice';
+          return { kind: 'treasure_choice', equipId: chosen.id };
         } else {
-          effs.push(res.sold ? `${res.equip.name}を売却 (+${res.sellGold}G)` : `${res.equip.icon} ${res.equip.name} を装備！`);
+          const bonusGold = 800 * tier;
+          p.gold += bonusGold;
+          p.stats.totalGoldEarned += bonusGold;
+          effs.push(`装備コンプリート報酬 (+${bonusGold}G)`);
         }
       }
       if (e.freeSkill) {
@@ -1430,6 +1469,8 @@ window.PBLifeLogic = (() => {
     stepPlayerOnce,
     chooseBranch,
     resolveLanding,
+    resolveTreasureChoice,
+    equipScore,
     townBuy,
     townOdaSend,
     townWaitAction,

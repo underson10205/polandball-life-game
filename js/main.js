@@ -592,6 +592,14 @@
         return;
       }
 
+      if (action === 'treasure_choice' && gameState.subPhase === 'treasure_choice') {
+        const tr = L.resolveTreasureChoice(gameState, pid, !!payload.take);
+        const fin = L.finishBoardTurn(gameState);
+        V.focusActivePlayer();
+        broadcastGameState(fin.transitionedToBoss ? 'bossRoar' : (tr && tr.took ? 'buy' : 'coin'));
+        return;
+      }
+
       if ((action === 'town_tab') && (gameState.subPhase === 'town' || gameState.subPhase === 'town_wait')) {
         gameState.shopTab = payload.tab || 'companion';
         broadcastGameState('click');
@@ -685,6 +693,13 @@
         cpuTimer = setTimeout(() => handlePlayerAction(p.pid, 'branch', { choice: Math.random() < 0.5 ? 0 : 1 }), 800);
       } else if (gameState.subPhase === 'event') {
         cpuTimer = setTimeout(() => handlePlayerAction(p.pid, 'close_event'), 1500);
+      } else if (gameState.subPhase === 'treasure_choice' && gameState.treasureChoice) {
+        cpuTimer = setTimeout(() => {
+          const eq = D.getEquip(gameState.treasureChoice.equipId);
+          const cur = eq && p.equip[eq.slot] ? D.getEquip(p.equip[eq.slot]) : null;
+          const take = !!(eq && (!cur || L.equipScore(eq) >= L.equipScore(cur)));
+          handlePlayerAction(p.pid, 'treasure_choice', { take });
+        }, 1200);
       } else if (gameState.subPhase === 'town') {
         cpuTimer = setTimeout(() => {
           L.cpuDoTown(gameState, p.pid);
@@ -747,10 +762,11 @@
       '目標④：東京（シベリア・東アジア）',
       '目標⑤：リオ（オセアニア・南米）',
       '目標⑥：ニューヨーク国連本部（北米・カナダ）',
-      '💀 大西洋横断 → ラスボス城！'
+      '目標⑦：レイキャビク最終基地（ラスボス直前！）',
+      '💀 ラスボス城（地球防衛最終決戦！）'
     ];
     $('hud-turn').textContent = `Round ${st.turn}`;
-    $('hud-stage').textContent = stageNames[st.checkpointStage] || stageNames[6];
+    $('hud-stage').textContent = stageNames[st.checkpointStage] || stageNames[stageNames.length - 1];
     $('hud-unite-fill').style.width = `${st.uniteGauge}%`;
     $('hud-unite-pct').textContent = `${st.uniteGauge}%`;
 
@@ -881,6 +897,35 @@
       return;
     }
 
+    if (st.subPhase === 'treasure_choice' && st.treasureChoice) {
+      const tc = st.treasureChoice;
+      const p = st.players[st.activePid];
+      const eq = D.getEquip(tc.equipId);
+      const slotMeta = eq ? (D.EQUIP_SLOTS || []).find(s => s.id === eq.slot) : null;
+      const slotBadge = slotMeta ? `<span class="slot-badge">${slotMeta.icon}${slotMeta.label}</span>` : '';
+      const rareBadge = eq && eq.rare ? `<span class="rare-badge">✨超レア</span>` : '';
+      card.className = `modal-card good${eq && eq.rare ? ' rare-modal' : ''}`;
+      card.innerHTML = `
+        <div class="modal-title">${escapeHtml(tc.title)}</div>
+        <p class="modal-body">${slotBadge}${rareBadge} ${escapeHtml(tc.body)}</p>
+        ${eq ? `<div class="modal-effects">${formatEquipDiffHtml(p, eq)}</div>` : ''}
+        <div class="modal-actions">
+          <button class="btn good" id="btn-treasure-take" ${isMyTurn ? '' : 'disabled'}>
+            ${isMyTurn ? '✅ この装備をとる（装備する）' : `${escapeHtml(p.name)} が選択中...`}
+          </button>
+          <button class="btn gold" id="btn-treasure-skip" ${isMyTurn ? '' : 'disabled'}>
+            ${isMyTurn ? `💰 とらない（売却 +${tc.sellGold}G）` : '👀 みんなと画面共有中'}
+          </button>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+      if (isMyTurn) {
+        $('btn-treasure-take').onclick = () => dispatchAction('treasure_choice', { take: true });
+        $('btn-treasure-skip').onclick = () => dispatchAction('treasure_choice', { take: false });
+      }
+      return;
+    }
+
     if ((st.subPhase === 'town' || st.subPhase === 'town_wait') && st.townShop) {
       renderTownModal(isMyTurn);
       overlay.classList.remove('hidden');
@@ -888,6 +933,37 @@
     }
 
     overlay.classList.add('hidden');
+  }
+
+  function formatEquipDiffHtml(player, eq) {
+    if (!player || !eq) return '';
+    const c = D.getCountry(player.countryId);
+    const mult = c && c.passiveId === 'japan_craft' ? 1.25 : 1.0;
+    const cur = player.equip && player.equip[eq.slot] ? D.getEquip(player.equip[eq.slot]) : null;
+    const val = (item, key) => item ? Math.round((item[key] || 0) * mult) : 0;
+    const dAtk = val(eq, 'atk') - val(cur, 'atk');
+    const dDef = val(eq, 'def') - val(cur, 'def');
+    const dHp  = val(eq, 'hp')  - val(cur, 'hp');
+    const dMp  = val(eq, 'mp')  - val(cur, 'mp');
+    const dCrit = Math.round(((eq.crit || 0) - (cur ? (cur.crit || 0) : 0)) * 100);
+
+    const fmt = (label, d, suffix = '') => {
+      if (d === 0) return '';
+      const cls = d > 0 ? 'diff-up' : 'diff-down';
+      const sign = d > 0 ? '+' : '';
+      return `<span class="${cls}">${label}${sign}${d}${suffix}</span>`;
+    };
+    const parts = [
+      fmt('ATK', dAtk),
+      fmt('DEF', dDef),
+      fmt('HP', dHp),
+      fmt('MP', dMp),
+      fmt('急所', dCrit, '%')
+    ].filter(Boolean);
+
+    const curLabel = cur ? `${cur.icon} ${escapeHtml(cur.name)}` : 'なし';
+    const diffStr = parts.length ? parts.join(' ') : '<span class="diff-zero">変動なし</span>';
+    return `<div class="equip-diff-box"><div class="equip-cur-line">現在装備: ${curLabel}</div><div class="equip-diff-row">変動: ${diffStr}</div></div>`;
   }
 
   function renderTownModal(isMyTurn) {
@@ -1002,6 +1078,7 @@
         el.innerHTML = `
           <div class="shop-item-head">${slotBadge}${rareBadge} ${eq.icon} ${escapeHtml(eq.name)}</div>
           <div class="shop-item-desc">ATK+${eq.atk} DEF+${eq.def} HP+${eq.hp} MP+${eq.mp}${eq.crit ? ` 急所+${Math.round(eq.crit * 100)}%` : ''}<br>${escapeHtml(eq.desc)}</div>
+          ${owned ? '' : formatEquipDiffHtml(p, eq)}
           <div class="shop-item-foot">
             <span class="price-tag">${owned ? '装備中' : (takenByOther ? '売切済' : price + 'G')}</span>
             <button class="btn xs primary" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : (takenByOther ? '×' : '購入')}</button>
