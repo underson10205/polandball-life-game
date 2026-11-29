@@ -270,39 +270,58 @@ window.PBLifeData = (() => {
     { id: 'golden_strike', name: 'G7ゴールデンアタック', mpCost: 11, tier: 3, cost: 2050, type: 'damage', power: 2.85, uniteBonus: 18, target: 'boss', icon: '✨', desc: 'ATKの2.85倍ダメージ＆連帯ゲージ+18%！' }
   ];
 
+  // World-affairs flavored money events (shown whenever landing on a 💰 tile!)
+  const MONEY_EVENTS = [
+    { title: '🇺🇸 アメリカから大型の経済支援を受けた！', desc: 'マーシャル・プラン級の友好支援金が到着！国庫が一気に潤った！' },
+    { title: '🇪🇺 EUのインフラ補助金が採択された！', desc: 'ブリュッセルでのプレゼンが大成功し、巨額の補助金を獲得！' },
+    { title: '🇸🇦 中東の石油パイプライン配当金が入った！', desc: 'エネルギー外交の成果で安定した資源マネーが流れ込んできた！' },
+    { title: '🇯🇵 日本との新幹線輸出プロジェクトが大成功！', desc: '超特急インフラが開通し、莫大な経済効果と資金をゲット！' },
+    { title: '🇨🇭 スイス銀行の秘密口座に利息がついた！', desc: '堅実な国際金融ネットワークのおかげで臨時ボーナスを獲得！' },
+    { title: '🇧🇷 ブラジルのコーヒー＆大豆輸出が記録的大豊作！', desc: '南米との自由貿易協定が大当たりし、貿易黒字が急拡大！' },
+    { title: '🇰🇷 半導体＆エンタメ輸出が世界中で大ヒット！', desc: 'アジア発のテクノロジー投資が実を結び、大金を手に入れた！' },
+    { title: '🇦🇺 オーストラリアのレアメタル＆観光収入が急増！', desc: 'オセアニア航路の活況で港が大賑わい！関税収入アップ！' },
+    { title: '🇩🇪 ドイツとの精密機械トレードが絶好調！', desc: '「Wörk! Wörk!」の精神で生産性が爆上がりし、大儲け！' },
+    { title: '🇫🇷 パリ万博＆美食ツアーで観光客が殺到！', desc: '世界遺産とグルメの魅力で外貨をたっぷり稼ぎ出した！' },
+    { title: '🇬🇧 ロンドン金融街（シティ）で国債運用が大成功！', desc: '優雅なティータイムの間に投資リターンが積み上がった！' },
+    { title: '🌍 国際通貨基金（IMF）から特別開発ボーナス！', desc: '健全な財政運営が世界から高く評価され、資金援助を獲得！' }
+  ];
+
   const GOOD_EVENTS = [
-    { id: 'g_oil', title: 'レアアース＆資源発見！', desc: '領内でとんでもない資源を掘り当てた！臨時収入を獲得！', effect: { gold: 700 } },
-    { id: 'g_tourism', title: '空前の観光ブーム到来！', desc: '世界中からポーランドボール観光客が押し寄せた！', effect: { gold: 550 } },
-    { id: 'g_nobel', title: 'ノーベル平和賞を受賞！', desc: '功績が認められ、賞金とステータスボーナスを獲得！', effect: { gold: 500, atk: 2, def: 2 } },
-    { id: 'g_festival', title: '国際グルメフェス大成功', desc: '美味しい料理でパーティの士気と体力がアップ！', effect: { hp: 20, gold: 350 } },
-    { id: 'g_treaty', title: '友好条約を締結！', desc: '旅の途中で意気投合した国が仲間になってくれた！', effect: { freeCompanion: true } },
-    { id: 'g_treasure', title: '伝説のコンテナを発見', desc: '港に眠っていたレア装備を手に入れた！', effect: { freeEquip: true } },
-    { id: 'g_training', title: '秘密の宇宙飛行士訓練', desc: 'ハードな特訓を乗り越え、攻撃力が大幅アップ！', effect: { atk: 4, mp: 4 } },
-    { id: 'g_spa', title: '秘境の温泉リゾート', desc: '疲れが吹き飛び、最大HPとMPがアップ！', effect: { hp: 28, mp: 6 } },
-    { id: 'g_startup', title: 'ユニコーン企業が大ヒット', desc: '国発のアプリが世界中で流行！莫大な税収ゲット！', effect: { gold: 800 } },
-    { id: 'g_shortcut', title: '新幹線ワープ！', desc: '超特急に乗せてもらい、特別ボーナスをもらった！', effect: { gold: 450, def: 3 } },
-    { id: 'g_skill', title: '古文書から奥義を会得！', desc: 'バトルで使える新しいスキルをひらめいた！', effect: { freeSkill: true } },
-    { id: 'g_olympics', title: '世界スポーツ大会で金メダル！', desc: '圧倒的な活躍！全ステータスが少しアップ！', effect: { hp: 15, atk: 3, def: 3 } }
+    { id: 'g_oil', title: '🛢️ 北海・中東で新油田＆レアアース発見！', desc: '資源調査隊が大発見！世界中の市場から資金が集まった！', effect: { gold: 750 } },
+    { id: 'g_tourism', title: '📸 世界遺産登録で空前の観光ブーム！', desc: 'ユネスコ世界遺産に認定され、世界中からポーランドボール観光客が殺到！', effect: { gold: 600 } },
+    { id: 'g_nobel', title: '🏅 ノーベル平和賞を受賞！', desc: '国際社会への貢献が認められ、賞金とステータスボーナスを獲得！', effect: { gold: 550, atk: 2, def: 2 } },
+    { id: 'g_festival', title: '🍜 国際グルメサミット大成功！', desc: '世界各国の名物料理でパーティの士気と体力が大きくアップ！', effect: { hp: 22, gold: 400 } },
+    { id: 'g_treaty', title: '🤝 歴史的な友好条約を締結！', desc: '外交交渉が大成功！意気投合した国がパーティの仲間になってくれた！', effect: { freeCompanion: true } },
+    { id: 'g_treasure', title: '🚢 国際貿易港で伝説のコンテナを発見！', desc: '世界の最新技術が詰まったレア装備を手に入れた！', effect: { freeEquip: true } },
+    { id: 'g_training', title: '🚀 NASA＆ESA合同の宇宙飛行士訓練に参加！', desc: '過酷な無重力トレーニングを乗り越え、攻撃力とMPが大幅アップ！', effect: { atk: 4, mp: 5 } },
+    { id: 'g_spa', title: '♨️ アルプス＆箱根の秘境リゾートで休養！', desc: '長旅の疲れが吹き飛び、最大HPとMPがアップ！', effect: { hp: 30, mp: 6 } },
+    { id: 'g_startup', title: '💻 シリコンバレー級のIT企業が誕生！', desc: '自国発のアプリが世界中でダウンロードされ、莫大な税収ゲット！', effect: { gold: 850 } },
+    { id: 'g_rail', title: '🚄 国際高速鉄道の開通式典に招待！', desc: '物流革命の恩恵で資金と防御力がアップ！', effect: { gold: 500, def: 3 } },
+    { id: 'g_skill', title: '📜 世界の古文書から外交奥義を会得！', desc: 'ラスボス戦で使える新しいスキルをひらめいた！', effect: { freeSkill: true } },
+    { id: 'g_olympics', title: '🥇 国際スポーツ大会で金メダルラッシュ！', desc: '世界が熱狂する大活躍！全ステータスがアップ！', effect: { hp: 18, atk: 3, def: 3 } },
+    { id: 'g_green', title: '🌱 再生可能エネルギー革命をリード！', desc: '世界中からクリーン技術への投資が殺到し、資金と防御力アップ！', effect: { gold: 650, def: 2 } }
   ];
 
   const BAD_EVENTS = [
-    { id: 'b_toilet', title: '大事件！トイレが詰まった！', desc: '緊急修理業者を呼ぶハメに…（ポーランドなら逆に稼げる！？）', isToilet: true, effect: { gold: -400 } },
-    { id: 'b_inflation', title: 'ハイパーインフレ発生！', desc: '物価が急上昇して所持金が目減りしてしまった…', effect: { goldPct: -0.22 } },
-    { id: 'b_tariff', title: '突然の関税引き上げ！', desc: '貿易コストが跳ね上がり、資金を失った…', effect: { gold: -450 } },
-    { id: 'b_border', title: '国境検問で大渋滞！', desc: 'パスポート審査に時間がかかり、次のターン1回休み…', effect: { skipTurn: 1 } },
-    { id: 'b_storm', title: '大寒波＆暴風雪に遭遇', desc: '過酷な旅路でパーティが消耗してしまった（HP減少）', effect: { dmg: 22 } },
-    { id: 'b_tax', title: '予想外のインフラ修繕費', desc: '橋と道路の修理にお金がかかってしまった…', effect: { gold: -380 } },
-    { id: 'b_scam', title: '怪しい暗号通貨に手を出した', desc: '暴落して大損！勉強代だと思うしかない…', effect: { gold: -520 } },
-    { id: 'b_strike', title: '交通ストライキ発生！', desc: '移動が止まってしまい、次のターン1回休み…', effect: { skipTurn: 1 } },
-    { id: 'b_pirate', title: '海賊ボールの襲撃！', desc: 'なんとか追い払ったが、少しお金と体力を奪われた！', effect: { gold: -300, dmg: 15 } },
-    { id: 'b_volcano', title: '火山噴火でフライト欠航', desc: '迂回ルートで余計な旅費がかかってしまった…', effect: { gold: -350, dmg: 12 } }
+    { id: 'b_toilet', title: '🚽 大事件！大使館のトイレが詰まった！', desc: '緊急修理業者を呼ぶハメに…（ポーランドなら逆に稼げる！？）', isToilet: true, effect: { gold: -420 } },
+    { id: 'b_inflation', title: '📈 世界的なハイパーインフレ発生！', desc: '急激な物価高騰と為替変動で、所持金が目減りしてしまった…', effect: { goldPct: -0.2 } },
+    { id: 'b_tariff', title: '📉 大国同士の関税戦争に巻き込まれた！', desc: '輸出入コストが跳ね上がり、貿易資金を失った…', effect: { gold: -480 } },
+    { id: 'b_suez', title: '🚢 運河で巨大コンテナ船が座礁！', desc: '世界物流が大渋滞！足止めされて次のターン1回休み…', effect: { skipTurn: 1 } },
+    { id: 'b_border', title: '🛂 国境検問のシステム障害で大渋滞！', desc: 'パスポート審査が進まず、次のターン1回休み…', effect: { skipTurn: 1 } },
+    { id: 'b_storm', title: '🌀 大規模ハリケーン＆寒波に遭遇！', desc: '荒れ狂う嵐の中を強行軍してパーティが消耗してしまった（HP減少）', effect: { dmg: 22 } },
+    { id: 'b_cyber', title: '💻 謎のハッカー集団からサイバー攻撃！', desc: '緊急セキュリティ復旧のため多額の予算がかかってしまった…', effect: { gold: -420 } },
+    { id: 'b_oilshock', title: '⛽ 突然のオイルショック発生！', desc: '燃料費と旅費が高騰し、痛い出費になってしまった…', effect: { gold: -460 } },
+    { id: 'b_strike', title: '🚆 国際鉄道＆空港で大規模ストライキ！', desc: '交通機関がストップしてしまい、次のターン1回休み…', effect: { skipTurn: 1 } },
+    { id: 'b_pirate', title: '🏴‍☠️ 海峡で海賊ボールの襲撃を受けた！', desc: 'なんとか追い払ったが、少しお金と体力を奪われた！', effect: { gold: -320, dmg: 16 } },
+    { id: 'b_volcano', title: '🌋 火山噴火の火山灰でフライト欠航！', desc: '迂回ルートで余計な旅費と体力を消耗してしまった…', effect: { gold: -380, dmg: 14 } }
   ];
 
   const COOP_EVENTS = [
-    { id: 'c_expo', title: '🌐 ワールド万博を共同開催！', desc: '参加者全員の協力で大成功！全員に+500G & 連帯ゲージUP！', effect: { allGold: 500, unite: 15 } },
-    { id: 'c_space', title: '🚀 国際宇宙ステーション計画', desc: 'みんなで技術を持ち寄った！全員のATK+3 & DEF+3！', effect: { allAtk: 3, allDef: 3, unite: 15 } },
-    { id: 'c_feast', title: '🍲 世界平和の大晩餐会', desc: '各国の料理を囲んで団結！全員の最大HP+20 & HP全回復！', effect: { allHp: 20, healAll: true, unite: 10 } },
-    { id: 'c_summit', title: '🏛️ G4緊急サミット開催', desc: 'ラスボス対策を徹底協議！全員に+400G & MP+6！', effect: { allGold: 400, allMp: 6, unite: 20 } }
+    { id: 'c_expo', title: '🌐 ワールド万博をみんなで共同開催！', desc: '参加者全員の協力で大成功！全員に+550G & 連帯ゲージUP！', effect: { allGold: 550, unite: 15 } },
+    { id: 'c_space', title: '🚀 国際宇宙ステーション（ISS）共同開発！', desc: '各国の最先端技術を持ち寄った！全員のATK+3 & DEF+3！', effect: { allAtk: 3, allDef: 3, unite: 15 } },
+    { id: 'c_feast', title: '🍲 世界平和の大晩餐会を開催！', desc: '各国の料理を囲んで団結！全員の最大HP+22 & HP/MP全回復！', effect: { allHp: 22, healAll: true, unite: 12 } },
+    { id: 'c_summit', title: '🏛️ G7/G20 緊急サミットで連携強化！', desc: 'ラスボス対策の国際基金を設立！全員に+450G & MP+6！', effect: { allGold: 450, allMp: 6, unite: 20 } },
+    { id: 'c_worldcup', title: '⚽ ワールドカップ共催で大盛り上がり！', desc: '世界がひとつに！全員に+500G & ATK+2！', effect: { allGold: 500, allAtk: 2, allDef: 1, unite: 15 } }
   ];
 
   // 3 Final Bosses (Scaled automatically by player count!)
@@ -312,12 +331,12 @@ window.PBLifeData = (() => {
       ballId: 'boss_omega_reich',
       name: 'オメガ・ライヒタングル',
       subtitle: 'すべてを併合する長方形の覇者',
-      baseHp: 980,
-      hpPerExtraPlayer: 920,
-      baseAtk: 31,
+      baseHp: 1200,
+      hpPerExtraPlayer: 1050,
+      baseAtk: 33,
       atkPerExtraPlayer: 5,
-      def: 14,
-      intro: '「グッテンターク…キミタチノ ジンセイ、ボクガ ヘイゴウ シテアゲル…」',
+      def: 15,
+      intro: '「グッテンターク…キミタチノ セカイ、ボクガ ヘイゴウ シテアゲル…」',
       skills: [
         { name: 'アンシュルス・ビーム', type: 'single', mult: 1.35, msg: '強烈な赤いレーザーが直撃！' },
         { name: '国境線大侵食', type: 'aoe', mult: 0.85, msg: '巨大な長方形が全員を押しつぶす！' },
@@ -330,11 +349,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_alien_king',
       name: 'エイリアン・エンペラー',
       subtitle: '「宇宙に行けない壁」の守護者',
-      baseHp: 950,
-      hpPerExtraPlayer: 900,
-      baseAtk: 33,
+      baseHp: 1150,
+      hpPerExtraPlayer: 1020,
+      baseAtk: 35,
       atkPerExtraPlayer: 5,
-      def: 13,
+      def: 14,
       intro: '「ポーランド ナド、ウチュウ ニ イケル ハズガ ナイノダ！」',
       skills: [
         { name: 'UFOアブダクション光線', type: 'single', mult: 1.4, msg: '謎のトラクタービームで叩きつけられた！' },
@@ -348,11 +367,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_ohio_king',
       name: 'オハイオ大王',
       subtitle: '「Wait, it\'s all Ohio?」の混沌帝王',
-      baseHp: 1020,
-      hpPerExtraPlayer: 960,
-      baseAtk: 30,
+      baseHp: 1260,
+      hpPerExtraPlayer: 1100,
+      baseAtk: 32,
       atkPerExtraPlayer: 5,
-      def: 12,
+      def: 13,
       intro: '「すべては 最初から オハイオ だったのさ…！」',
       skills: [
         { name: 'オハイオ・バイト', type: 'single', mult: 1.45, msg: '凄まじい牙で噛みつかれた！' },
@@ -363,87 +382,131 @@ window.PBLifeData = (() => {
     }
   ];
 
-  // Board Definition: 3 Areas, 3 Branching Choices, 3 Checkpoint Towns, Final Boss Castle!
-  // Coordinates in world space (0..2600 x 0..1000)
+  // World Map Size: 3400 x 1700
+  // Around-the-World Board: Europe -> (Sea/Air) -> Africa & Middle East -> Asia -> (Sea/Air) -> Americas -> Atlantic -> Final Boss!
+  // 4 Checkpoint Towns: [13 (Vienna), 29 (Cairo), 45 (Tokyo), 69 (New York UN HQ)], Final Boss: 75
+  const CHECKPOINT_TOWNS = [13, 29, 45, 69];
+  const BOSS_NODE_ID = 75;
+
   const BOARD = [
-    // === AREA 1: ヨーロッパ＆始まりの草原 (Nodes 0..16) ===
-    { id: 0, x: 130, y: 500, type: 'start', area: 1, label: 'スタート\n旅立ちの広場', next: [1] },
-    { id: 1, x: 245, y: 460, type: 'money', area: 1, amount: 400, next: [2] },
-    { id: 2, x: 360, y: 420, type: 'good', area: 1, next: [3] },
-    { id: 3, x: 475, y: 470, type: 'ally', area: 1, next: [4] },
-    { id: 4, x: 585, y: 520, type: 'branch', area: 1, label: '分岐①', branchLabels: ['🌸 平和な観光ルート（安全・お金）', '⚡ 開拓リスクルート（仲間＆宝箱）'], next: [5, 10] },
+    // ==================== AREA 1: ヨーロッパ出発 (0..13) ====================
+    { id: 0,  x: 1790, y: 295, type: 'start', area: 1, label: '🚩 ワルシャワ\n世界一周スタート', next: [1] },
+    { id: 1,  x: 1690, y: 270, type: 'money', area: 1, amount: 450, next: [2] },
+    { id: 2,  x: 1585, y: 295, type: 'good',  area: 1, next: [3] },
+    { id: 3,  x: 1495, y: 355, type: 'ally',  area: 1, next: [4] },
+    { id: 4,  x: 1520, y: 455, type: 'branch', area: 1, label: '欧州分岐', branchLabels: ['🥐 西欧・観光ルート（安全＆お金）', '❄️ アルプス開拓ルート（宝箱＆仲間）'], next: [5, 9] },
 
-    // Area 1 Upper Branch: Peace Route (5..9 -> 15)
-    { id: 5, x: 675, y: 390, type: 'money', area: 1, amount: 450, next: [6] },
-    { id: 6, x: 765, y: 300, type: 'good', area: 1, next: [7] },
-    { id: 7, x: 870, y: 270, type: 'money', area: 1, amount: 500, next: [8] },
-    { id: 8, x: 970, y: 315, type: 'coop', area: 1, next: [9] },
-    { id: 9, x: 1045, y: 405, type: 'good', area: 1, next: [15] },
+    // Area 1 Branch A: Western Europe (5..8 -> 13)
+    { id: 5,  x: 1455, y: 540, type: 'money', area: 1, amount: 500, next: [6] },
+    { id: 6,  x: 1535, y: 595, type: 'good',  area: 1, next: [7] },
+    { id: 7,  x: 1630, y: 575, type: 'coop',  area: 1, next: [8] },
+    { id: 8,  x: 1705, y: 535, type: 'money', area: 1, amount: 500, next: [13] },
 
-    // Area 1 Lower Branch: Risk/Reward Route (10..14 -> 15)
-    { id: 10, x: 675, y: 650, type: 'bad', area: 1, next: [11] },
-    { id: 11, x: 775, y: 730, type: 'treasure', area: 1, next: [12] },
-    { id: 12, x: 880, y: 750, type: 'ally', area: 1, next: [13] },
-    { id: 13, x: 980, y: 700, type: 'bad', area: 1, next: [14] },
-    { id: 14, x: 1050, y: 605, type: 'money', area: 1, amount: 800, next: [15] },
+    // Area 1 Branch B: Alps & Central Europe (9..12 -> 13)
+    { id: 9,  x: 1620, y: 410, type: 'bad',      area: 1, next: [10] },
+    { id: 10, x: 1720, y: 380, type: 'treasure', area: 1, next: [11] },
+    { id: 11, x: 1830, y: 390, type: 'ally',     area: 1, next: [12] },
+    { id: 12, x: 1860, y: 465, type: 'skill',    area: 1, next: [13] },
 
-    // Merge & Town 1
-    { id: 15, x: 1120, y: 500, type: 'skill', area: 1, next: [16] },
-    { id: 16, x: 1245, y: 500, type: 'town', area: 1, townTier: 1, label: '🏘️ ウィーン市場\nチェックポイント①', next: [17] },
+    // Checkpoint 1: Vienna
+    { id: 13, x: 1775, y: 500, type: 'town', area: 1, townTier: 1, label: '🏘️ ウィーン市場\nチェックポイント①', next: [14] },
 
-    // === AREA 2: 大航海＆シルクロード (Nodes 17..33) ===
-    { id: 17, x: 1365, y: 455, type: 'money', area: 2, amount: 600, next: [18] },
-    { id: 18, x: 1475, y: 410, type: 'bad', area: 2, next: [19] },
-    { id: 19, x: 1580, y: 480, type: 'branch', area: 2, label: '分岐②', branchLabels: ['⛵ 海路・貿易ルート（大金＆協力）', '🏛️ 秘境・遺跡ルート（スキル＆装備）'], next: [20, 25] },
+    // ==================== 大陸間移動①: ヨーロッパ → アフリカ・中東 (14..22) ====================
+    { id: 14, x: 1780, y: 590, type: 'branch', area: 2, label: '大陸移動①\n航路 or 空路', branchLabels: ['🚢 地中海・航路（安全・貿易で大金＆仲間）', '✈️ 欧州直行・空路（近道＆レア宝箱！乱気流注意）'], next: [15, 20] },
 
-    // Area 2 Upper Branch: Trade Route (20..24 -> 30)
-    { id: 20, x: 1650, y: 350, type: 'money', area: 2, amount: 650, next: [21] },
-    { id: 21, x: 1720, y: 245, type: 'good', area: 2, next: [22] },
-    { id: 22, x: 1830, y: 210, type: 'coop', area: 2, next: [23] },
-    { id: 23, x: 1935, y: 265, type: 'bad', area: 2, next: [24] },
-    { id: 24, x: 1990, y: 375, type: 'money', area: 2, amount: 750, next: [30] },
+    // Sea Route: Mediterranean Sea (15..19 -> 23)
+    { id: 15, x: 1680, y: 650, type: 'money', area: 2, travel: 'sea', amount: 600, next: [16] },
+    { id: 16, x: 1575, y: 720, type: 'good',  area: 2, travel: 'sea', next: [17] },
+    { id: 17, x: 1515, y: 830, type: 'ally',  area: 2, travel: 'sea', next: [18] },
+    { id: 18, x: 1555, y: 945, type: 'money', area: 2, travel: 'sea', amount: 700, next: [19] },
+    { id: 19, x: 1650, y: 1030, type: 'coop', area: 2, travel: 'sea', next: [23] },
 
-    // Area 2 Lower Branch: Ruins Route (25..29 -> 30)
-    { id: 25, x: 1650, y: 625, type: 'treasure', area: 2, next: [26] },
-    { id: 26, x: 1735, y: 730, type: 'bad', area: 2, next: [27] },
-    { id: 27, x: 1845, y: 760, type: 'skill', area: 2, next: [28] },
-    { id: 28, x: 1945, y: 710, type: 'ally', area: 2, next: [29] },
-    { id: 29, x: 2000, y: 600, type: 'good', area: 2, next: [30] },
+    // Air Route: Direct Flight over Mediterranean (20..22 -> 23) — 2 steps shorter!
+    { id: 20, x: 1795, y: 700, type: 'bad',      area: 2, travel: 'air', next: [21] },
+    { id: 21, x: 1775, y: 835, type: 'treasure', area: 2, travel: 'air', next: [22] },
+    { id: 22, x: 1755, y: 960, type: 'skill',    area: 2, travel: 'air', next: [23] },
 
-    // Merge & Town 2
-    { id: 30, x: 2060, y: 495, type: 'ally', area: 2, next: [31] },
-    { id: 31, x: 2170, y: 495, type: 'good', area: 2, next: [32] },
-    { id: 32, x: 2295, y: 495, type: 'town', area: 2, townTier: 2, label: '🏙️ トキオ都市\nチェックポイント②', next: [33] },
+    // ==================== AREA 2: アフリカ＆中東縦断 (23..29) ====================
+    { id: 23, x: 1750, y: 1110, type: 'good',  area: 2, label: 'サハラ縦断', next: [24] },
+    { id: 24, x: 1845, y: 1210, type: 'money', area: 2, amount: 650, next: [25] },
+    { id: 25, x: 1965, y: 1175, type: 'bad',   area: 2, next: [26] },
+    { id: 26, x: 2030, y: 1065, type: 'ally',  area: 2, next: [27] },
+    { id: 27, x: 2045, y: 945,  type: 'treasure', area: 2, next: [28] },
+    { id: 28, x: 2010, y: 835,  type: 'money', area: 2, amount: 750, next: [29] },
 
-    // === AREA 3: 宇宙への道＆最終決戦前線 (Nodes 33..49) ===
-    // Loops gracefully downward & right into cosmic zone!
-    { id: 33, x: 2415, y: 550, type: 'money', area: 3, amount: 850, next: [34] },
-    { id: 34, x: 2480, y: 670, type: 'good', area: 3, next: [35] },
-    { id: 35, x: 2430, y: 795, type: 'bad', area: 3, next: [36] },
-    { id: 36, x: 2320, y: 875, type: 'branch', area: 3, label: '最終分岐', branchLabels: ['🤝 国際協調ルート（全員強化＆安全）', '🚀 宇宙特訓ルート（最強装備＆仲間）'], next: [37, 41] },
+    // Checkpoint 2: Cairo / Middle East Bazaar
+    { id: 29, x: 1975, y: 720, type: 'town', area: 2, townTier: 2, label: '🏜️ カイロ＆中東市場\nチェックポイント②', next: [30] },
 
-    // Area 3 Upper/Inner Branch (37..40 -> 45)
-    { id: 37, x: 2190, y: 830, type: 'coop', area: 3, next: [38] },
-    { id: 38, x: 2065, y: 825, type: 'money', area: 3, amount: 950, next: [39] },
-    { id: 39, x: 1945, y: 840, type: 'good', area: 3, next: [40] },
-    { id: 40, x: 1825, y: 855, type: 'skill', area: 3, next: [45] },
+    // ==================== AREA 3: アジア＆シルクロード大横断 (30..45) ====================
+    { id: 30, x: 2100, y: 675, type: 'money', area: 3, amount: 700, next: [31] },
+    { id: 31, x: 2225, y: 635, type: 'good',  area: 3, next: [32] },
+    { id: 32, x: 2345, y: 580, type: 'branch', area: 3, label: 'アジア分岐', branchLabels: ['🐫 北方シルクロード（スキル＆宝箱）', '🐘 南アジア・モンスーン航路（大金＆協力）'], next: [33, 38] },
 
-    // Area 3 Outer Cosmic Branch (41..44 -> 45)
-    { id: 41, x: 2210, y: 970, type: 'bad', area: 3, next: [42] },
-    { id: 42, x: 2075, y: 995, type: 'treasure', area: 3, next: [43] },
-    { id: 43, x: 1935, y: 990, type: 'ally', area: 3, next: [44] },
-    { id: 44, x: 1810, y: 960, type: 'money', area: 3, amount: 1200, next: [45] },
+    // Asia Branch A: Northern Silk Road (33..37 -> 43)
+    { id: 33, x: 2425, y: 465, type: 'bad',      area: 3, next: [34] },
+    { id: 34, x: 2540, y: 390, type: 'skill',    area: 3, next: [35] },
+    { id: 35, x: 2675, y: 370, type: 'treasure', area: 3, next: [36] },
+    { id: 36, x: 2800, y: 400, type: 'ally',     area: 3, next: [37] },
+    { id: 37, x: 2910, y: 430, type: 'good',     area: 3, next: [43] },
 
-    // Final Approach -> Town 3 (UN Base) -> Final Boss!
-    { id: 45, x: 1690, y: 905, type: 'coop', area: 3, next: [46] },
-    { id: 46, x: 1555, y: 905, type: 'treasure', area: 3, next: [47] },
-    { id: 47, x: 1410, y: 905, type: 'town', area: 3, townTier: 3, label: '🌐 国連ベース\n最終準備拠点', next: [48] },
-    { id: 48, x: 1245, y: 905, type: 'boss', area: 3, label: '💀 最終決戦\nラスボス城', next: [] }
+    // Asia Branch B: India & Southeast Asia (38..42 -> 43)
+    { id: 38, x: 2450, y: 690, type: 'money', area: 3, amount: 750, next: [39] },
+    { id: 39, x: 2565, y: 775, type: 'good',  area: 3, next: [40] },
+    { id: 40, x: 2695, y: 785, type: 'coop',  area: 3, next: [41] },
+    { id: 41, x: 2815, y: 715, type: 'bad',   area: 3, next: [42] },
+    { id: 42, x: 2915, y: 615, type: 'money', area: 3, amount: 850, next: [43] },
+
+    // East Asia -> Checkpoint 3: Tokyo
+    { id: 43, x: 2985, y: 515, type: 'good',  area: 3, next: [44] },
+    { id: 44, x: 3065, y: 445, type: 'ally',  area: 3, next: [45] },
+    { id: 45, x: 3130, y: 550, type: 'town',  area: 3, townTier: 2, label: '🗼 トキオ都市\nチェックポイント③', next: [46] },
+
+    // ==================== 大陸間移動②: アジア → 南北アメリカ（大洋横断！）(46..57) ====================
+    { id: 46, x: 3105, y: 690, type: 'branch', area: 4, label: '大陸移動②\n航路 or 空路', branchLabels: ['🚢 オセアニア＆南太平洋航路（大金＆最強仲間！）', '✈️ 太平洋ジェット空路（超近道＆宝箱・スキル！）'], next: [47, 54] },
+
+    // Sea Route: Oceania -> South Pacific -> South America (47..53 -> 58)
+    { id: 47, x: 3035, y: 840,  type: 'money',    area: 4, travel: 'sea', amount: 850, next: [48] },
+    { id: 48, x: 2960, y: 1010, type: 'good',     area: 4, travel: 'sea', next: [49] },
+    { id: 49, x: 2920, y: 1185, type: 'ally',     area: 4, travel: 'sea', label: 'シドニー港', next: [50] },
+    { id: 50, x: 2730, y: 1320, type: 'money',    area: 4, travel: 'sea', amount: 1000, next: [51] },
+    { id: 51, x: 2420, y: 1445, type: 'coop',     area: 4, travel: 'sea', next: [52] },
+    { id: 52, x: 1850, y: 1500, type: 'treasure', area: 4, travel: 'sea', next: [53] },
+    { id: 53, x: 1280, y: 1445, type: 'money',    area: 4, travel: 'sea', amount: 1100, next: [58] },
+
+    // Air Route: High-Speed Trans-Pacific Jet (54..57 -> 58) — 3 steps shorter!
+    { id: 54, x: 2780, y: 920,  type: 'bad',      area: 4, travel: 'air', next: [55] },
+    { id: 55, x: 2280, y: 1060, type: 'skill',    area: 4, travel: 'air', next: [56] },
+    { id: 56, x: 1700, y: 1210, type: 'treasure', area: 4, travel: 'air', next: [57] },
+    { id: 57, x: 1220, y: 1260, type: 'bad',      area: 4, travel: 'air', next: [58] },
+
+    // ==================== AREA 4: 南北アメリカ大縦断 (58..69) ====================
+    { id: 58, x: 960, y: 1340, type: 'good',  area: 4, label: '南米上陸', next: [59] },
+    { id: 59, x: 850, y: 1200, type: 'money', area: 4, amount: 900, next: [60] },
+    { id: 60, x: 910, y: 1050, type: 'ally',  area: 4, next: [61] },
+    { id: 61, x: 785, y: 925,  type: 'bad',   area: 4, next: [62] },
+    { id: 62, x: 675, y: 790,  type: 'coop',  area: 4, next: [63] },
+    { id: 63, x: 545, y: 670,  type: 'money', area: 4, amount: 950, next: [64] },
+    { id: 64, x: 425, y: 540,  type: 'treasure', area: 4, label: '西海岸', next: [65] },
+    { id: 65, x: 470, y: 405,  type: 'good',  area: 4, next: [66] },
+    { id: 66, x: 595, y: 345,  type: 'skill', area: 4, next: [67] },
+    { id: 67, x: 725, y: 355,  type: 'bad',   area: 4, next: [68] },
+    { id: 68, x: 845, y: 395,  type: 'money', area: 4, amount: 1100, next: [69] },
+
+    // Checkpoint 4: New York UN Headquarters (Final Prep!)
+    { id: 69, x: 955, y: 450, type: 'town', area: 4, townTier: 3, label: '🗽 ニューヨーク国連本部\n最終準備拠点', next: [70] },
+
+    // ==================== FINAL APPROACH: 大西洋横断 → ラスボス城 (70..75) ====================
+    { id: 70, x: 1075, y: 440, type: 'coop',     area: 4, travel: 'sea', next: [71] },
+    { id: 71, x: 1165, y: 410, type: 'treasure', area: 4, travel: 'sea', next: [72] },
+    { id: 72, x: 1235, y: 375, type: 'good',     area: 4, travel: 'sea', next: [73] },
+    { id: 73, x: 1295, y: 335, type: 'ally',     area: 4, travel: 'sea', next: [74] },
+    { id: 74, x: 1345, y: 280, type: 'coop',     area: 4, travel: 'air', next: [75] },
+    { id: 75, x: 1335, y: 185, type: 'boss',     area: 4, label: '💀 ラスボス城\n地球防衛最終決戦', next: [] }
   ];
 
   const NODE_META = {
     start:    { icon: '🚩', color: '#22c55e', name: 'スタート' },
-    money:    { icon: '💰', color: '#f59e0b', name: '収入マス' },
+    money:    { icon: '💰', color: '#f59e0b', name: '世界経済マス' },
     good:     { icon: '✨', color: '#38bdf8', name: '良いイベント' },
     bad:      { icon: '⚡', color: '#ef4444', name: '悪いイベント' },
     ally:     { icon: '🤝', color: '#ec4899', name: '仲間加入' },
@@ -468,11 +531,14 @@ window.PBLifeData = (() => {
     SYNERGIES,
     EQUIPMENT,
     SKILLS,
+    MONEY_EVENTS,
     GOOD_EVENTS,
     BAD_EVENTS,
     COOP_EVENTS,
     BOSSES,
     BOARD,
+    CHECKPOINT_TOWNS,
+    BOSS_NODE_ID,
     NODE_META,
     getCountry,
     getCompanion,

@@ -3,8 +3,8 @@ window.PBLifeView = (() => {
   const D = window.PBLifeData;
   const R = window.PBRenderer;
 
-  const WORLD_W = 2650;
-  const WORLD_H = 1120;
+  const WORLD_W = 3400;
+  const WORLD_H = 1700;
   const PLAYER_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
 
   let boardCanvas = null;
@@ -14,9 +14,9 @@ window.PBLifeView = (() => {
 
   // Camera state for board
   const cam = {
-    x: 200,
-    y: 500,
-    zoom: 0.92,
+    x: 1790,
+    y: 320,
+    zoom: 0.85,
     overview: false,
     dragging: false,
     manualPan: false,
@@ -163,44 +163,136 @@ window.PBLifeView = (() => {
     }
   }
 
+  function drawContinent(ctx, pts, fill, stroke = '#ffffff') {
+    if (!pts.length) return;
+    ctx.save();
+    // Soft landmass shadow
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y + 10); else ctx.lineTo(x, y + 10); });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    ctx.fill();
+
+    // Landmass body
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawBoardBackground(ctx, t) {
-    // 3 themed zones smoothly blended across the board
-    const grad = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
-    grad.addColorStop(0, '#dcfce7');   // Area 1: Bright European Meadow
-    grad.addColorStop(0.42, '#fef3c7'); // Area 2: Silk Road & Ocean Coast
-    grad.addColorStop(0.75, '#e0f2fe');
-    grad.addColorStop(1, '#1e1b4b');   // Area 3: Cosmic Frontier
-    ctx.fillStyle = grad;
-    ctx.fillRect(-300, -300, WORLD_W + 600, WORLD_H + 600);
+    // Ocean background gradient
+    const ocean = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    ocean.addColorStop(0, '#38bdf8');
+    ocean.addColorStop(0.45, '#0ea5e9');
+    ocean.addColorStop(0.85, '#0284c7');
+    ocean.addColorStop(1, '#0369a1');
+    ctx.fillStyle = ocean;
+    ctx.fillRect(-400, -400, WORLD_W + 800, WORLD_H + 800);
 
-    // Subtle Cosmic zone patch around lower-right/bottom (Area 3)
-    const cosmic = ctx.createRadialGradient(1750, 920, 80, 1750, 920, 720);
-    cosmic.addColorStop(0, 'rgba(30, 27, 75, 0.92)');
-    cosmic.addColorStop(0.6, 'rgba(49, 46, 129, 0.55)');
-    cosmic.addColorStop(1, 'rgba(49, 46, 129, 0)');
-    ctx.fillStyle = cosmic;
-    ctx.fillRect(900, 560, 1800, 620);
-
-    // Decorative stars in cosmic area
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < 45; i++) {
-      const sx = 1050 + ((i * 197) % 1500);
-      const sy = 680 + ((i * 131) % 380);
-      const sr = 1.2 + Math.sin(t * 2 + i) * 0.9;
-      ctx.beginPath();
-      ctx.arc(sx, sy, Math.max(0.5, sr), 0, Math.PI * 2);
-      ctx.fill();
+    // Subtle latitude & longitude map grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x <= WORLD_W; x += 260) {
+      ctx.beginPath(); ctx.moveTo(x, -200); ctx.lineTo(x, WORLD_H + 200); ctx.stroke();
+    }
+    for (let y = 0; y <= WORLD_H; y += 220) {
+      ctx.beginPath(); ctx.moveTo(-200, y); ctx.lineTo(WORLD_W + 200, y); ctx.stroke();
     }
 
-    // Area banners painted onto the map
+    // Animated gentle ocean wave sparkles
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 42; i++) {
+      const wx = ((i * 257 + Math.sin(t * 0.7 + i) * 18) % WORLD_W);
+      const wy = ((i * 193) % WORLD_H);
+      ctx.beginPath();
+      ctx.arc(wx, wy, 14, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // === ILLUSTRATED CONTINENTS ===
+    // North America
+    drawContinent(ctx, [
+      [210, 210], [490, 150], [820, 180], [1050, 280], [1010, 480],
+      [890, 560], [740, 620], [670, 740], [560, 790], [470, 690],
+      [350, 540], [290, 390]
+    ], '#86efac', '#dcfce7');
+
+    // Greenland
+    drawContinent(ctx, [
+      [1040, 80], [1230, 70], [1280, 175], [1140, 225], [1030, 165]
+    ], '#f1f5f9', '#ffffff');
+
+    // South America
+    drawContinent(ctx, [
+      [660, 820], [830, 835], [1030, 960], [1095, 1140], [990, 1340],
+      [880, 1510], [770, 1470], [720, 1270], [670, 1060], [625, 920]
+    ], '#4ade80', '#dcfce7');
+
+    // Europe
+    drawContinent(ctx, [
+      [1420, 230], [1570, 175], [1810, 170], [1980, 240], [1970, 450],
+      [1870, 565], [1710, 560], [1590, 615], [1425, 575], [1395, 420]
+    ], '#a3e635', '#ecfccb');
+
+    // Africa & Middle East
+    drawContinent(ctx, [
+      [1470, 680], [1720, 650], [1990, 665], [2180, 720], [2160, 920],
+      [2080, 1120], [1960, 1360], [1810, 1420], [1690, 1260], [1610, 1050],
+      [1455, 890]
+    ], '#fde047', '#fef9c3');
+
+    // Asia
+    drawContinent(ctx, [
+      [2010, 230], [2380, 180], [2820, 200], [3120, 310], [3080, 540],
+      [2950, 720], [2790, 850], [2570, 855], [2410, 740], [2200, 700],
+      [2010, 610]
+    ], '#6ee7b7', '#d1fae5');
+
+    // Japan Islands
+    drawContinent(ctx, [
+      [3080, 405], [3165, 425], [3190, 565], [3115, 605], [3060, 515]
+    ], '#fda4af', '#ffe4e6');
+
+    // Oceania / Australia
+    drawContinent(ctx, [
+      [2620, 1080], [2890, 1030], [3090, 1130], [3070, 1330], [2840, 1410],
+      [2600, 1340], [2560, 1190]
+    ], '#fdba74', '#ffedd5');
+
+    // Antarctica edge
+    drawContinent(ctx, [
+      [600, 1620], [1500, 1590], [2500, 1605], [3000, 1660], [2950, 1740], [580, 1740]
+    ], '#e2e8f0', '#ffffff');
+
+    // Continent & Ocean Labels
     ctx.save();
     ctx.font = '900 34px "M PLUS Rounded 1c", system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(22, 101, 52, 0.22)';
-    ctx.fillText('AREA 1 : ヨーロッパ草原街道', 140, 210);
-    ctx.fillStyle = 'rgba(180, 83, 9, 0.22)';
-    ctx.fillText('AREA 2 : 大航海 ＆ シルクロード', 1390, 170);
-    ctx.fillStyle = 'rgba(199, 210, 254, 0.35)';
-    ctx.fillText('AREA 3 : 宇宙への道 ＆ 最終決戦前線', 1200, 795);
+    ctx.textAlign = 'center';
+    const labels = [
+      ['EUROPE', 1680, 230, 'rgba(20, 83, 45, 0.45)'],
+      ['AFRICA & MIDDLE EAST', 1800, 1320, 'rgba(146, 64, 14, 0.42)'],
+      ['ASIA', 2620, 285, 'rgba(6, 78, 59, 0.42)'],
+      ['OCEANIA', 2840, 1280, 'rgba(154, 52, 18, 0.45)'],
+      ['NORTH AMERICA', 650, 260, 'rgba(20, 83, 45, 0.45)'],
+      ['SOUTH AMERICA', 850, 1420, 'rgba(20, 83, 45, 0.45)'],
+      ['🌊 PACIFIC OCEAN', 2020, 1400, 'rgba(255, 255, 255, 0.35)'],
+      ['🌊 ATLANTIC OCEAN', 1200, 740, 'rgba(255, 255, 255, 0.35)']
+    ];
+    for (const [text, lx, ly, col] of labels) {
+      ctx.fillStyle = col;
+      ctx.fillText(text, lx, ly);
+    }
     ctx.restore();
   }
 
@@ -215,12 +307,12 @@ window.PBLifeView = (() => {
     // Camera follow
     const activeVp = visPlayers[state.activePid];
     if (cam.overview) {
-      const targetZoom = Math.min(w / (WORLD_W + 120), h / (WORLD_H + 120));
+      const targetZoom = Math.min(w / (WORLD_W + 140), h / (WORLD_H + 140));
       cam.zoom += (targetZoom - cam.zoom) * 0.12;
       cam.x += (WORLD_W / 2 - cam.x) * 0.12;
       cam.y += (WORLD_H / 2 - cam.y) * 0.12;
     } else if (!cam.manualPan && activeVp) {
-      const idealZoom = Math.max(0.62, Math.min(1.05, (w / dpr) / 1050)) * dpr;
+      const idealZoom = Math.max(0.55, Math.min(0.95, (w / dpr) / 1150)) * dpr;
       cam.zoom += (idealZoom - cam.zoom) * 0.08;
       cam.x += (activeVp.x - cam.x) * 0.09;
       cam.y += (activeVp.y - cam.y) * 0.09;
@@ -234,23 +326,53 @@ window.PBLifeView = (() => {
 
     drawBoardBackground(boardCtx, t);
 
-    // 1. Draw board roads
+    // 1. Draw board roads (Land / Sea 🚢 / Air ✈️)
     for (const node of D.BOARD) {
       for (const nextId of node.next) {
         const nextNode = D.getNode(nextId);
+        const travel = nextNode.travel || node.travel || 'land';
         boardCtx.save();
         boardCtx.beginPath();
         boardCtx.moveTo(node.x, node.y);
         boardCtx.lineTo(nextNode.x, nextNode.y);
-        boardCtx.lineWidth = 18;
         boardCtx.lineCap = 'round';
-        boardCtx.strokeStyle = node.area === 3 ? 'rgba(129, 140, 248, 0.45)' : 'rgba(255, 255, 255, 0.85)';
-        boardCtx.stroke();
 
-        boardCtx.lineWidth = 4;
-        boardCtx.setLineDash([10, 10]);
-        boardCtx.strokeStyle = node.area === 3 ? '#c7d2fe' : '#94a3b8';
-        boardCtx.stroke();
+        if (travel === 'sea') {
+          boardCtx.lineWidth = 18;
+          boardCtx.strokeStyle = 'rgba(30, 64, 175, 0.55)';
+          boardCtx.stroke();
+          boardCtx.lineWidth = 4;
+          boardCtx.setLineDash([12, 10]);
+          boardCtx.strokeStyle = '#bae6fd';
+          boardCtx.stroke();
+        } else if (travel === 'air') {
+          boardCtx.lineWidth = 14;
+          boardCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          boardCtx.stroke();
+          boardCtx.lineWidth = 4;
+          boardCtx.setLineDash([6, 12]);
+          boardCtx.strokeStyle = '#fef08a';
+          boardCtx.stroke();
+        } else {
+          boardCtx.lineWidth = 18;
+          boardCtx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+          boardCtx.stroke();
+          boardCtx.lineWidth = 4;
+          boardCtx.setLineDash([10, 10]);
+          boardCtx.strokeStyle = '#92400e';
+          boardCtx.stroke();
+        }
+
+        // Draw cute 🚢 or ✈️ icon on intercontinental segments
+        if (travel === 'sea' || travel === 'air') {
+          const mx = (node.x + nextNode.x) / 2;
+          const my = (node.y + nextNode.y) / 2;
+          boardCtx.setLineDash([]);
+          boardCtx.font = '20px sans-serif';
+          boardCtx.textAlign = 'center';
+          boardCtx.textBaseline = 'middle';
+          boardCtx.fillText(travel === 'sea' ? '🚢' : '✈️', mx, my - 14);
+        }
         boardCtx.restore();
       }
     }

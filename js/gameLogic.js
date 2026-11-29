@@ -345,7 +345,12 @@ window.PBLifeLogic = (() => {
     const node = D.getNode(p.nodeId);
     const c = D.getCountry(p.countryId);
     const st = computeStats(p);
-    const tier = node.area || 1;
+    const tier = Math.min(3, node.area || 1);
+
+    if (node.type === 'boss') {
+      startBossBattle(state);
+      return { kind: 'boss' };
+    }
 
     if (node.type === 'town') {
       const bonus = Math.round((350 * tier) * (1 + st.goldBonus));
@@ -364,13 +369,14 @@ window.PBLifeLogic = (() => {
       const gain = Math.round((node.amount || 450) * (1 + st.goldBonus));
       p.gold += gain;
       p.stats.totalGoldEarned += gain;
+      const mev = pick(D.MONEY_EVENTS);
       state.modal = {
         kind: 'good',
-        title: '💰 収入マス！',
-        body: `貿易と観光が絶好調！資金を獲得した！`,
-        effects: [`+${gain}G 獲得！（所持金: ${p.gold}G）`]
+        title: mev.title,
+        body: mev.desc,
+        effects: [`💰 +${gain}G 獲得！（現在の所持金: ${p.gold}G）`]
       };
-      addLog(state, `💰 ${p.name} は +${gain}G を獲得！`);
+      addLog(state, `💰 ${p.name}：${mev.title}（+${gain}G）`);
       state.subPhase = 'event';
       return state.modal;
     }
@@ -689,7 +695,7 @@ window.PBLifeLogic = (() => {
     state.townShop = null;
 
     // Check if ALL players have reached the current checkpoint town!
-    const checkpointTownIds = [16, 32, 47];
+    const checkpointTownIds = D.CHECKPOINT_TOWNS;
     const targetTownId = checkpointTownIds[state.checkpointStage];
     if (targetTownId !== undefined) {
       const allArrived = state.players.every(p => p.waitingAtTown === targetTownId);
@@ -701,12 +707,10 @@ window.PBLifeLogic = (() => {
           p.hp = st.maxHp;
           p.mp = st.maxMp;
         }
-        if (state.checkpointStage >= 3) {
-          // Everyone finished final prep at UN Base -> Start Final Boss Battle!
-          startBossBattle(state);
-          return { transitionedToBoss: true };
+        if (state.checkpointStage >= checkpointTownIds.length) {
+          addLog(state, `🗽 全員がニューヨーク国連本部に集結！いざ大西洋を越えてラスボス城へ最終進撃だ！！`);
         } else {
-          addLog(state, `🎺 全員がチェックポイントに集結！次のエリアへ出発だ！！`);
+          addLog(state, `🎺 全員がチェックポイントに集結！次の大陸へ出発だ！！`);
         }
       }
     }
@@ -728,8 +732,8 @@ window.PBLifeLogic = (() => {
     const bossAtk = boss.baseAtk + boss.atkPerExtraPlayer * (n - 1);
 
     for (const p of state.players) {
-      p.nodeId = 48;
-      p.trail.unshift(48);
+      p.nodeId = D.BOSS_NODE_ID;
+      p.trail.unshift(D.BOSS_NODE_ID);
       const st = computeStats(p);
       p.hp = st.maxHp;
       p.mp = st.maxMp;

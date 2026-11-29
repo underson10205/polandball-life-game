@@ -1,7 +1,18 @@
-// Web Audio API Sound Effects for Polandball Life Game
+// Web Audio API Sound Effects + BGM Player for Polandball Life Game
 window.PBAudio = (() => {
   let ctx = null;
   let muted = false;
+
+  const BGM_TRACKS = {
+    lobby: 'bgm/title.mp3',
+    board1: 'bgm/stage1_meadow.mp3',
+    board2: 'bgm/stage4_desert.mp3',
+    battle: 'bgm/boss_final.mp3'
+  };
+
+  let currentBgmKey = null;
+  let bgmAudio = null;
+  let pendingBgmKey = null;
 
   function ensure() {
     if (muted) return null;
@@ -14,6 +25,53 @@ window.PBAudio = (() => {
       ctx.resume().catch(() => {});
     }
     return ctx;
+  }
+
+  function unlockAudio() {
+    ensure();
+    if (pendingBgmKey && !muted) {
+      const k = pendingBgmKey;
+      pendingBgmKey = null;
+      playBgm(k);
+    } else if (bgmAudio && bgmAudio.paused && !muted && currentBgmKey) {
+      bgmAudio.play().catch(() => {});
+    }
+  }
+
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+
+  function playBgm(key) {
+    if (!BGM_TRACKS[key]) return;
+    if (currentBgmKey === key && bgmAudio) {
+      if (!muted && bgmAudio.paused) {
+        bgmAudio.play().catch(() => { pendingBgmKey = key; });
+      }
+      return;
+    }
+    stopBgm();
+    currentBgmKey = key;
+    const audio = new Audio(BGM_TRACKS[key]);
+    audio.loop = true;
+    audio.volume = 0.26;
+    bgmAudio = audio;
+    if (!muted) {
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { pendingBgmKey = key; });
+      }
+    }
+  }
+
+  function stopBgm() {
+    if (bgmAudio) {
+      try {
+        bgmAudio.pause();
+        bgmAudio.currentTime = 0;
+      } catch (_) {}
+      bgmAudio = null;
+    }
+    currentBgmKey = null;
   }
 
   function tone(freq, dur, type = 'sine', vol = 0.14, delay = 0, slideTo = null) {
@@ -38,22 +96,32 @@ window.PBAudio = (() => {
 
   return {
     isMuted: () => muted,
-    toggleMute: () => { muted = !muted; return muted; },
+    toggleMute: () => {
+      muted = !muted;
+      if (bgmAudio) {
+        if (muted) bgmAudio.pause();
+        else bgmAudio.play().catch(() => {});
+      }
+      return muted;
+    },
+    playBgm,
+    stopBgm,
 
     click() {
       tone(520, 0.06, 'triangle', 0.11, 0, 680);
     },
     diceRoll() {
-      for (let i = 0; i < 6; i++) {
-        tone(280 + Math.random() * 340, 0.045, 'square', 0.06, i * 0.055);
+      // Momotetsu-style rattling dice roll!
+      for (let i = 0; i < 11; i++) {
+        tone(300 + (i % 4) * 110 + Math.random() * 80, 0.045, 'triangle', 0.09, i * 0.068);
       }
     },
     diceLand() {
-      tone(440, 0.08, 'triangle', 0.14, 0, 660);
-      tone(660, 0.14, 'triangle', 0.14, 0.07, 880);
+      tone(523, 0.09, 'triangle', 0.16, 0, 659);
+      tone(784, 0.18, 'triangle', 0.16, 0.07, 1047);
     },
     step() {
-      tone(340 + Math.random() * 80, 0.06, 'sine', 0.1, 0, 520);
+      tone(360 + Math.random() * 70, 0.06, 'sine', 0.11, 0, 540);
     },
     coin() {
       tone(988, 0.08, 'sine', 0.13, 0);
