@@ -2894,6 +2894,230 @@ window.PBRenderer = (() => {
         break;
       }
 
+      case 'canada_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(-r, -r, r * 0.55, r * 2);
+          ctx.fillRect(r * 0.45, -r, r * 0.55, r * 2);
+          drawStar(ctx, 0, r * 0.1, 7, r * 0.34, r * 0.16, '#dc2626');
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'mexico_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#006847'; ctx.fillRect(-r, -r, r * 0.67, r * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r * 0.33, -r, r * 0.66, r * 2);
+          ctx.fillStyle = '#ce1126'; ctx.fillRect(r * 0.33, -r, r * 0.67, r * 2);
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath(); ctx.arc(0, r * 0.16, r * 0.16, 0, Math.PI * 2); ctx.fill();
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'india_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ff9933'; ctx.fillRect(-r, -r, r * 2, r * 0.67);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r, -r * 0.33, r * 2, r * 0.66);
+          ctx.fillStyle = '#138808'; ctx.fillRect(-r, r * 0.33, r * 2, r * 0.67);
+          ctx.strokeStyle = '#000080'; ctx.lineWidth = Math.max(1.4, r * 0.06);
+          ctx.beginPath(); ctx.arc(0, r * 0.04, r * 0.22, 0, Math.PI * 2); ctx.stroke();
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'china_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#de2910'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          drawStar(ctx, -r * 0.42, -r * 0.34, 5, r * 0.24, r * 0.1, '#ffde00');
+          drawStar(ctx, -r * 0.12, -r * 0.52, 5, r * 0.08, r * 0.035, '#ffde00');
+          drawStar(ctx, -r * 0.04, -r * 0.32, 5, r * 0.08, r * 0.035, '#ffde00');
+          drawStar(ctx, -r * 0.12, -r * 0.12, 5, r * 0.08, r * 0.035, '#ffde00');
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'australia_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#012169'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-r, -r * 0.65, r * 0.9, r * 0.18);
+          ctx.fillRect(-r * 0.62, -r, r * 0.18, r * 0.9);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(-r, -r * 0.61, r * 0.9, r * 0.1);
+          ctx.fillRect(-r * 0.58, -r, r * 0.1, r * 0.9);
+          drawStar(ctx, r * 0.42, -r * 0.3, 6, r * 0.12, r * 0.05, '#ffffff');
+          drawStar(ctx, r * 0.52, r * 0.1, 6, r * 0.11, r * 0.05, '#ffffff');
+          drawStar(ctx, r * 0.28, r * 0.35, 6, r * 0.12, r * 0.05, '#ffffff');
+          drawStar(ctx, -r * 0.45, r * 0.35, 7, r * 0.18, r * 0.08, '#ffffff');
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'finland_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#003580';
+          ctx.fillRect(-r, -r * 0.18, r * 2, r * 0.36);
+          ctx.fillRect(-r * 0.36, -r, r * 0.36, r * 2);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'norway_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ba0c2f'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-r, -r * 0.22, r * 2, r * 0.44);
+          ctx.fillRect(-r * 0.4, -r, r * 0.44, r * 2);
+          ctx.fillStyle = '#00205b';
+          ctx.fillRect(-r, -r * 0.12, r * 2, r * 0.24);
+          ctx.fillRect(-r * 0.3, -r, r * 0.24, r * 2);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'denmark_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#c8102e'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-r, -r * 0.15, r * 2, r * 0.3);
+          ctx.fillRect(-r * 0.35, -r, r * 0.3, r * 2);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'iceland_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#02529c'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-r, -r * 0.22, r * 2, r * 0.44);
+          ctx.fillRect(-r * 0.4, -r, r * 0.44, r * 2);
+          ctx.fillStyle = '#dc1e35';
+          ctx.fillRect(-r, -r * 0.11, r * 2, r * 0.22);
+          ctx.fillRect(-r * 0.29, -r, r * 0.22, r * 2);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'netherlands_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ae1c28'; ctx.fillRect(-r, -r, r * 2, r * 0.67);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r, -r * 0.33, r * 2, r * 0.66);
+          ctx.fillStyle = '#21468b'; ctx.fillRect(-r, r * 0.33, r * 2, r * 0.67);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'belgium_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#111827'; ctx.fillRect(-r, -r, r * 0.67, r * 2);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(-r * 0.33, -r, r * 0.66, r * 2);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(r * 0.33, -r, r * 0.67, r * 2);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'ireland_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#169b62'; ctx.fillRect(-r, -r, r * 0.67, r * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r * 0.33, -r, r * 0.66, r * 2);
+          ctx.fillStyle = '#ff883e'; ctx.fillRect(r * 0.33, -r, r * 0.67, r * 2);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'ukraine_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#0057b7'; ctx.fillRect(-r, -r, r * 2, r);
+          ctx.fillStyle = '#ffd700'; ctx.fillRect(-r, 0, r * 2, r);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'thailand_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#a51931'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.fillStyle = '#f4f5f8'; ctx.fillRect(-r, -r * 0.66, r * 2, r * 1.32);
+          ctx.fillStyle = '#2d2a4a'; ctx.fillRect(-r, -r * 0.34, r * 2, r * 0.68);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'vietnam_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#da251d'; ctx.fillRect(-r, -r, r * 2, r * 2);
+          drawStar(ctx, 0, r * 0.08, 5, r * 0.44, r * 0.18, '#ffff00');
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'indonesia_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ce1126'; ctx.fillRect(-r, -r, r * 2, r);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r, 0, r * 2, r);
+        });
+        // Classic Polandball conical rice hat to distinguish Indonesia from Poland!
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.95, -r * 0.58);
+        ctx.lineTo(0, -r * 1.28);
+        ctx.lineTo(r * 0.95, -r * 0.58);
+        ctx.closePath();
+        ctx.fillStyle = '#eab308';
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.6, r * 0.08);
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+        ctx.restore();
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'peru_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#d91023'; ctx.fillRect(-r, -r, r * 0.67, r * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r * 0.33, -r, r * 0.66, r * 2);
+          ctx.fillStyle = '#d91023'; ctx.fillRect(r * 0.33, -r, r * 0.67, r * 2);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'czech_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r, -r, r * 2, r);
+          ctx.fillStyle = '#d7141a'; ctx.fillRect(-r, 0, r * 2, r);
+          ctx.fillStyle = '#11457e';
+          ctx.beginPath(); ctx.moveTo(-r, -r); ctx.lineTo(r * 0.1, 0); ctx.lineTo(-r, r); ctx.closePath(); ctx.fill();
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'hungary_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#ce2939'; ctx.fillRect(-r, -r, r * 2, r * 0.67);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-r, -r * 0.33, r * 2, r * 0.66);
+          ctx.fillStyle = '#477050'; ctx.fillRect(-r, r * 0.33, r * 2, r * 0.67);
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
+      case 'south_africa_ball':
+        drawFlagCircle(ctx, r, () => {
+          ctx.fillStyle = '#e03c31'; ctx.fillRect(-r, -r, r * 2, r);
+          ctx.fillStyle = '#001489'; ctx.fillRect(-r, 0, r * 2, r);
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.44;
+          ctx.beginPath(); ctx.moveTo(-r, -r * 0.7); ctx.lineTo(-r * 0.05, 0); ctx.lineTo(-r, r * 0.7);
+          ctx.moveTo(-r * 0.05, 0); ctx.lineTo(r, 0); ctx.stroke();
+          ctx.strokeStyle = '#007749'; ctx.lineWidth = r * 0.28;
+          ctx.beginPath(); ctx.moveTo(-r, -r * 0.7); ctx.lineTo(-r * 0.05, 0); ctx.lineTo(-r, r * 0.7);
+          ctx.moveTo(-r * 0.05, 0); ctx.lineTo(r, 0); ctx.stroke();
+          ctx.fillStyle = '#111827';
+          ctx.beginPath(); ctx.moveTo(-r, -r * 0.45); ctx.lineTo(-r * 0.35, 0); ctx.lineTo(-r, r * 0.45); ctx.closePath(); ctx.fill();
+        });
+        drawEyes(ctx, r, mood, lookX, lookY);
+        break;
+
       default:
         drawFlagCircle(ctx, r, () => {
           ctx.fillStyle = '#64748b';

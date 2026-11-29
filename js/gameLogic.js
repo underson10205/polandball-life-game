@@ -27,7 +27,7 @@ window.PBLifeLogic = (() => {
       hp: c.maxHp,
       mp: c.maxMp,
       companions: [],
-      equip: { weapon: null, armor: null, accessory: null },
+      equip: { weapon: null, head: null, body: null, shield: null, accessory: null },
       skills: [c.startSkill],
       expressTickets: 0,
       skipTurns: 0,
@@ -87,7 +87,7 @@ window.PBLifeLogic = (() => {
 
     // Equipment
     const equipMult = c.passiveId === 'japan_craft' ? 1.25 : 1.0;
-    for (const slot of ['weapon', 'armor', 'accessory']) {
+    for (const slot of ['weapon', 'head', 'body', 'shield', 'accessory']) {
       const eid = player.equip[slot];
       if (!eid) continue;
       const eq = D.getEquip(eid);
@@ -179,6 +179,7 @@ window.PBLifeLogic = (() => {
       uniteGauge: 20,
       bossId: chosenBoss,
       defeatedMidBosses: [],
+      claimedEquipment: [],
       players,
       townShop: null,
       shopTab: 'companion', // Shared across all multiplayer screens!
@@ -188,6 +189,31 @@ window.PBLifeLogic = (() => {
       awards: null,
       logs: [`🎲 「ポーランドボール 人生ゲーム」スタート！全員で協力して世界を一周し、中ボス・ラスボスを倒そう！`]
     };
+  }
+
+  function getAllOwnedCompanions(state) {
+    const owned = new Set();
+    for (const pl of (state && state.players) || []) {
+      for (const cid of (pl.companions || [])) owned.add(cid);
+    }
+    return owned;
+  }
+
+  function getAllClaimedEquipment(state) {
+    const claimed = new Set((state && state.claimedEquipment) || []);
+    for (const pl of (state && state.players) || []) {
+      if (!pl.equip) continue;
+      for (const eid of Object.values(pl.equip)) {
+        if (eid) claimed.add(eid);
+      }
+    }
+    return claimed;
+  }
+
+  function markEquipmentClaimed(state, equipId) {
+    if (!state || !equipId) return;
+    if (!state.claimedEquipment) state.claimedEquipment = [];
+    if (!state.claimedEquipment.includes(equipId)) state.claimedEquipment.push(equipId);
   }
 
   function addLog(state, text) {
@@ -206,17 +232,55 @@ window.PBLifeLogic = (() => {
     return Math.max(50, Math.round(baseCost * (1 - st.shopDiscount)));
   }
 
-  function generateTownShop(townTier) {
+  function generateTownShop(state, townTier) {
     const tier = townTier || 1;
-    const comps = D.COMPANIONS.filter(c => c.tier <= tier && c.tier >= Math.max(1, tier - 1));
-    const equips = D.EQUIPMENT.filter(e => e.tier === tier || (tier > 1 && e.tier === tier - 1));
-    const skills = D.SKILLS.filter(s => s.tier === tier || (tier > 1 && s.tier === tier - 1));
-
+    const ownedComps = getAllOwnedCompanions(state);
+    const claimedEquips = getAllClaimedEquipment(state);
     const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+
+    // Companions: exclude anyone already owned by ANY player!
+    let comps = D.COMPANIONS.filter(c => !ownedComps.has(c.id) && c.tier <= tier && c.tier >= Math.max(1, tier - 1));
+    if (comps.length < 5) {
+      const extra = D.COMPANIONS.filter(c => !ownedComps.has(c.id) && !comps.includes(c));
+      comps = comps.concat(shuffle(extra));
+    }
+
+    // Equipment: exclude any item already claimed/owned by ANY player!
+    const normalPool = D.EQUIPMENT.filter(e => !e.rare && !claimedEquips.has(e.id) && (e.tier === tier || (tier > 1 && e.tier === tier - 1)));
+    const fallbackPool = D.EQUIPMENT.filter(e => !e.rare && !claimedEquips.has(e.id));
+    const pool = normalPool.length >= 5 ? normalPool : fallbackPool;
+
+    // Pick at least 1 per slot when available so all 5 slots (武器/頭/体/盾/アクセ) appear!
+    const chosenEquips = [];
+    const usedIds = new Set();
+    for (const slot of ['weapon', 'head', 'body', 'shield', 'accessory']) {
+      const slotItems = shuffle(pool.filter(e => e.slot === slot && !usedIds.has(e.id)));
+      if (slotItems.length) {
+        chosenEquips.push(slotItems[0]);
+        usedIds.add(slotItems[0].id);
+      }
+    }
+    for (const eq of shuffle(pool)) {
+      if (chosenEquips.length >= 8) break;
+      if (!usedIds.has(eq.id)) {
+        chosenEquips.push(eq);
+        usedIds.add(eq.id);
+      }
+    }
+
+    // Very rare chance (~7%) to stock 1 unclaimed Ultra-Rare Legendary item!
+    const rarePool = D.EQUIPMENT.filter(e => e.rare && !claimedEquips.has(e.id));
+    if (rarePool.length && Math.random() < 0.07) {
+      const rareItem = pick(rarePool);
+      chosenEquips.unshift(rareItem);
+      if (chosenEquips.length > 8) chosenEquips.length = 8;
+    }
+
+    const skills = D.SKILLS.filter(s => s.tier === tier || (tier > 1 && s.tier === tier - 1));
     return {
       tier,
-      companions: shuffle(comps).slice(0, 4).map(c => c.id),
-      equipment: shuffle(equips).slice(0, 6).map(e => e.id),
+      companions: shuffle(comps).slice(0, 5).map(c => c.id),
+      equipment: chosenEquips.map(e => e.id),
       skills: shuffle(skills).slice(0, 4).map(s => s.id)
     };
   }
@@ -229,7 +293,7 @@ window.PBLifeLogic = (() => {
     if (p.waitingAtTown !== null) {
       state.subPhase = 'town_wait';
       state.shopTab = 'companion';
-      state.townShop = generateTownShop(D.getNode(p.waitingAtTown).townTier || 1);
+      state.townShop = generateTownShop(state, D.getNode(p.waitingAtTown).townTier || 1);
       return { waitingAtTown: true };
     }
 
@@ -343,9 +407,13 @@ window.PBLifeLogic = (() => {
     return true;
   }
 
-  function giveFreeCompanion(player, tier) {
+  function giveFreeCompanion(state, player, tier) {
     if (player.companions.length >= MAX_COMPANIONS) return null;
-    const pool = D.COMPANIONS.filter(c => c.tier <= tier && !player.companions.includes(c.id));
+    const ownedComps = getAllOwnedCompanions(state);
+    let pool = D.COMPANIONS.filter(c => c.tier <= tier && !ownedComps.has(c.id));
+    if (pool.length === 0) {
+      pool = D.COMPANIONS.filter(c => !ownedComps.has(c.id));
+    }
     if (pool.length === 0) return null;
     const chosen = pick(pool);
     player.companions.push(chosen.id);
@@ -355,17 +423,41 @@ window.PBLifeLogic = (() => {
     return chosen;
   }
 
-  function giveFreeEquip(player, tier) {
-    const pool = D.EQUIPMENT.filter(e => e.tier === tier);
-    const chosen = pick(pool.length ? pool : D.EQUIPMENT);
+  function equipScore(eq) {
+    if (!eq) return -1;
+    return (eq.rare ? 1000 : 0) + eq.tier * 200 + (eq.atk || 0) * 2 + (eq.def || 0) * 2 + (eq.hp || 0) * 0.4 + (eq.mp || 0);
+  }
+
+  function giveFreeEquip(state, player, tier) {
+    const claimed = getAllClaimedEquipment(state);
+    const rarePool = D.EQUIPMENT.filter(e => e.rare && !claimed.has(e.id));
+    let chosen = null;
+
+    // Very rare chance (~8%) to discover an Ultra-Rare Legendary item from a treasure chest!
+    if (rarePool.length && Math.random() < 0.08) {
+      chosen = pick(rarePool);
+    } else {
+      let pool = D.EQUIPMENT.filter(e => !e.rare && e.tier === tier && !claimed.has(e.id));
+      if (!pool.length) pool = D.EQUIPMENT.filter(e => !e.rare && e.tier <= tier && !claimed.has(e.id));
+      if (!pool.length) pool = D.EQUIPMENT.filter(e => !claimed.has(e.id));
+      if (!pool.length) {
+        const bonusGold = 800 * tier;
+        player.gold += bonusGold;
+        player.stats.totalGoldEarned += bonusGold;
+        return { equip: null, sold: true, sellGold: bonusGold };
+      }
+      chosen = pick(pool);
+    }
+
+    markEquipmentClaimed(state, chosen.id);
     const curId = player.equip[chosen.slot];
     const cur = curId ? D.getEquip(curId) : null;
-    if (!cur || cur.tier <= chosen.tier) {
+    if (!cur || equipScore(cur) <= equipScore(chosen)) {
       player.equip[chosen.slot] = chosen.id;
       clampVitals(player);
       return { equip: chosen, sold: false };
     } else {
-      const sellGold = Math.round(chosen.cost * 0.5);
+      const sellGold = Math.round(chosen.cost * 0.45);
       player.gold += sellGold;
       player.stats.totalGoldEarned += sellGold;
       return { equip: chosen, sold: true, sellGold };
@@ -417,7 +509,7 @@ window.PBLifeLogic = (() => {
       p.mp = st.maxMp;
       p.waitingAtTown = node.id;
       state.shopTab = 'companion';
-      state.townShop = generateTownShop(node.townTier || tier);
+      state.townShop = generateTownShop(state, node.townTier || tier);
       state.subPhase = 'town';
       addLog(state, `🏘️ ${c.flag} ${p.name} が【${node.label.replace('\n', ' ')}】に到着！到達ボーナス +${bonus}G & HP/MP全回復！`);
       return { kind: 'town', bonus };
@@ -440,7 +532,7 @@ window.PBLifeLogic = (() => {
     }
 
     if (node.type === 'ally') {
-      const comp = giveFreeCompanion(p, tier);
+      const comp = giveFreeCompanion(state, p, tier);
       if (comp) {
         state.modal = {
           kind: 'good',
@@ -457,7 +549,7 @@ window.PBLifeLogic = (() => {
         state.modal = {
           kind: 'good',
           title: '🤝 友好国からの差し入れ！',
-          body: 'この地域の仲間が全員集合済みのため、代わりに旅費の支援を受け取った！',
+          body: '世界中の仲間がすでに全員集合済みのため、代わりに旅費の支援を受け取った！',
           effects: [`+${gain}G 獲得！`]
         };
         addLog(state, `🤝 ${p.name} は友好国からの差し入れで +${gain}G 獲得！`);
@@ -467,13 +559,23 @@ window.PBLifeLogic = (() => {
     }
 
     if (node.type === 'treasure') {
-      const res = giveFreeEquip(p, tier);
-      if (!res.sold) {
+      const res = giveFreeEquip(state, p, tier);
+      if (!res.equip) {
         state.modal = {
           kind: 'good',
-          title: `🎁 宝箱から【${res.equip.icon} ${res.equip.name}】を発見！`,
+          title: '🎁 宝箱から大量の金貨を発見！',
+          body: 'レア装備はすでにすべて発見済みだったため、代わりに金貨を手に入れた！',
+          effects: [`+${res.sellGold}G 獲得！`]
+        };
+        addLog(state, `🎁 ${p.name} は宝箱から +${res.sellGold}G 獲得！`);
+      } else if (!res.sold) {
+        const slotMeta = (D.EQUIP_SLOTS || []).find(s => s.id === res.equip.slot);
+        const slotLabel = slotMeta ? `${slotMeta.icon}${slotMeta.label}` : '';
+        state.modal = {
+          kind: 'good',
+          title: `${res.equip.rare ? '🌟超レア発見！！' : '🎁 宝箱から'}【${res.equip.icon} ${res.equip.name}】を発見！`,
           body: res.equip.desc,
-          effects: [`装備を更新！（ATK+${res.equip.atk} / DEF+${res.equip.def} / HP+${res.equip.hp}）`]
+          effects: [`${slotLabel}装備を更新！（ATK+${res.equip.atk} / DEF+${res.equip.def} / HP+${res.equip.hp}）`]
         };
         addLog(state, `🎁 ${p.name} は宝箱から【${res.equip.name}】を装備した！`);
       } else {
@@ -565,19 +667,23 @@ window.PBLifeLogic = (() => {
       if (e.mp) { p.baseMp += e.mp; p.mp += e.mp; effs.push(`最大MP +${e.mp}`); }
       let compBall = null;
       if (e.freeCompanion) {
-        const comp = giveFreeCompanion(p, tier);
+        const comp = giveFreeCompanion(state, p, tier);
         if (comp) {
           compBall = comp.ballId;
           effs.push(`仲間【${comp.name}】が加入！`);
         } else {
           p.gold += 500;
           p.stats.totalGoldEarned += 500;
-          effs.push('仲間満員のため +500G 獲得！');
+          effs.push('世界中の仲間が全員加入済のため +500G 獲得！');
         }
       }
       if (e.freeEquip) {
-        const res = giveFreeEquip(p, tier);
-        effs.push(res.sold ? `${res.equip.name}を売却 (+${res.sellGold}G)` : `${res.equip.icon} ${res.equip.name} を装備！`);
+        const res = giveFreeEquip(state, p, tier);
+        if (!res.equip) {
+          effs.push(`装備コンプリート報酬 (+${res.sellGold}G)`);
+        } else {
+          effs.push(res.sold ? `${res.equip.name}を売却 (+${res.sellGold}G)` : `${res.equip.icon} ${res.equip.name} を装備！`);
+        }
       }
       if (e.freeSkill) {
         const sk = giveFreeSkill(p, tier);
@@ -665,8 +771,8 @@ window.PBLifeLogic = (() => {
     if (!p) return { ok: false, msg: 'プレイヤーが見つかりません' };
 
     if (category === 'companion') {
-      if (p.companions.length >= MAX_COMPANIONS) return { ok: false, msg: '仲間は最大5人までです！' };
-      if (p.companions.includes(itemId)) return { ok: false, msg: 'すでに仲間になっています！' };
+      if (p.companions.length >= MAX_COMPANIONS) return { ok: false, msg: '仲間がいっぱいです！' };
+      if (getAllOwnedCompanions(state).has(itemId)) return { ok: false, msg: 'すでに誰かの仲間になっています！' };
       const comp = D.getCompanion(itemId);
       if (!comp) return { ok: false, msg: '無効な仲間です' };
       const price = getItemPrice(p, comp.cost);
@@ -683,11 +789,12 @@ window.PBLifeLogic = (() => {
     if (category === 'equipment') {
       const eq = D.getEquip(itemId);
       if (!eq) return { ok: false, msg: '無効な装備です' };
-      if (p.equip[eq.slot] === eq.id) return { ok: false, msg: 'すでに装備しています！' };
+      if (getAllClaimedEquipment(state).has(eq.id)) return { ok: false, msg: 'すでに誰かが所持している装備です！' };
       const price = getItemPrice(p, eq.cost);
       if (p.gold < price) return { ok: false, msg: 'お金が足りません！' };
       p.gold -= price;
       p.equip[eq.slot] = eq.id;
+      markEquipmentClaimed(state, eq.id);
       const st = computeStats(p);
       p.hp = st.maxHp;
       p.mp = st.maxMp;
@@ -1253,26 +1360,44 @@ window.PBLifeLogic = (() => {
     const shop = state.townShop;
     if (!p || !shop) return;
 
-    // 1. Try to buy a companion if space & affordable
-    if (p.companions.length < MAX_COMPANIONS) {
-      for (const cid of shop.companions) {
-        if (p.companions.includes(cid)) continue;
-        const comp = D.getCompanion(cid);
-        if (comp && p.gold >= getItemPrice(p, comp.cost)) {
-          townBuy(state, pid, 'companion', cid);
-          break;
+    const preferEquip = (pid % 2 === 1);
+
+    const tryBuyEquip = () => {
+      const claimed = getAllClaimedEquipment(state);
+      for (const eid of shop.equipment) {
+        if (claimed.has(eid)) continue;
+        const eq = D.getEquip(eid);
+        if (!eq) continue;
+        const cur = p.equip[eq.slot] ? D.getEquip(p.equip[eq.slot]) : null;
+        if ((!cur || equipScore(cur) < equipScore(eq)) && p.gold >= getItemPrice(p, eq.cost)) {
+          townBuy(state, pid, 'equipment', eid);
+          claimed.add(eid);
         }
       }
-    }
-    // 2. Try to upgrade equipment
-    for (const eid of shop.equipment) {
-      const eq = D.getEquip(eid);
-      if (!eq) continue;
-      const cur = p.equip[eq.slot] ? D.getEquip(p.equip[eq.slot]) : null;
-      if ((!cur || cur.tier < eq.tier) && p.gold >= getItemPrice(p, eq.cost)) {
-        townBuy(state, pid, 'equipment', eid);
+    };
+
+    const tryBuyComp = () => {
+      const owned = getAllOwnedCompanions(state);
+      if (p.companions.length < MAX_COMPANIONS) {
+        for (const cid of shop.companions) {
+          if (owned.has(cid)) continue;
+          const comp = D.getCompanion(cid);
+          if (comp && p.gold >= getItemPrice(p, comp.cost)) {
+            townBuy(state, pid, 'companion', cid);
+            break;
+          }
+        }
       }
+    };
+
+    if (preferEquip) {
+      tryBuyEquip();
+      tryBuyComp();
+    } else {
+      tryBuyComp();
+      tryBuyEquip();
     }
+
     // 3. Try to buy a skill
     for (const sid of shop.skills) {
       if (p.skills.includes(sid)) continue;
@@ -1321,6 +1446,8 @@ window.PBLifeLogic = (() => {
     createGameState,
     computeStats,
     getActiveSynergies,
+    getAllOwnedCompanions,
+    getAllClaimedEquipment,
     getItemPrice,
     rollDice,
     stepPlayerOnce,

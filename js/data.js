@@ -139,30 +139,63 @@ window.PBLifeData = (() => {
     }
   ];
 
+  // 50 Unique Companion Characters (Tier 1: 18, Tier 2: 17, Tier 3: 15)
   const COMPANIONS = [
-    // Tier 1
-    { id: 'italy', ballId: 'italy', name: 'イタリア', region: 'europe', tier: 1, cost: 650, hp: 22, atk: 5, def: 3, mp: 4, role: 'heal', desc: 'パスタで味方を癒やす陽気な仲間' },
-    { id: 'spain', ballId: 'spain', name: 'スペイン', region: 'europe', tier: 1, cost: 700, hp: 20, atk: 7, def: 2, mp: 2, role: 'atk', desc: '情熱の突撃で追加ダメージ！' },
-    { id: 'korea', ballId: 'korea_ball', name: '韓国', region: 'asia', tier: 1, cost: 750, hp: 18, atk: 7, def: 3, mp: 6, role: 'atk', desc: '素早い連撃とIT支援が得意' },
-    { id: 'brazil', ballId: 'brazil_ball', name: 'ブラジル', region: 'americas', tier: 1, cost: 700, hp: 26, atk: 6, def: 2, mp: 2, role: 'atk', desc: 'サンバのリズムでパーティを盛り上げる' },
-    { id: 'portugal', ballId: 'portugal', name: 'ポルトガル', region: 'europe', tier: 1, cost: 650, hp: 20, atk: 5, def: 4, mp: 4, role: 'buff', desc: '大航海の知恵で防御を固める' },
-    { id: 'greece', ballId: 'greece_ball', name: 'ギリシャ', region: 'ancient', tier: 1, cost: 720, hp: 18, atk: 4, def: 4, mp: 8, role: 'buff', desc: '哲学の力でMPと魔法威力を底上げ' },
+    // ==================== Tier 1 (18 companions: 1450G - 1850G) ====================
+    { id: 'italy', ballId: 'italy', name: 'イタリア', region: 'europe', tier: 1, cost: 2050, hp: 20, atk: 5, def: 3, mp: 4, role: 'heal', desc: 'パスタで味方を癒やす陽気な仲間' },
+    { id: 'spain', ballId: 'spain', name: 'スペイン', region: 'europe', tier: 1, cost: 2200, hp: 18, atk: 6, def: 2, mp: 2, role: 'atk', desc: '情熱の突撃で追加ダメージ！' },
+    { id: 'korea', ballId: 'korea_ball', name: '韓国', region: 'asia', tier: 1, cost: 2350, hp: 18, atk: 7, def: 3, mp: 5, role: 'atk', desc: '素早い連撃とIT支援が得意' },
+    { id: 'brazil', ballId: 'brazil_ball', name: 'ブラジル', region: 'americas', tier: 1, cost: 2200, hp: 24, atk: 6, def: 2, mp: 2, role: 'atk', desc: 'サンバのリズムでパーティを盛り上げる' },
+    { id: 'portugal', ballId: 'portugal', name: 'ポルトガル', region: 'europe', tier: 1, cost: 2050, hp: 19, atk: 5, def: 4, mp: 4, role: 'buff', desc: '大航海の知恵で防御を固める' },
+    { id: 'greece', ballId: 'greece_ball', name: 'ギリシャ', region: 'ancient', tier: 1, cost: 2300, hp: 17, atk: 4, def: 4, mp: 8, role: 'buff', desc: '哲学の力でMPと魔法威力を底上げ' },
+    { id: 'netherlands', ballId: 'netherlands_ball', name: 'オランダ', region: 'europe', tier: 1, cost: 2150, hp: 21, atk: 5, def: 4, mp: 3, role: 'buff', desc: '風車と貿易で安定した戦力を提供' },
+    { id: 'belgium', ballId: 'belgium_ball', name: 'ベルギー', region: 'europe', tier: 1, cost: 2000, hp: 20, atk: 4, def: 4, mp: 5, role: 'heal', desc: 'ワッフルとチョコでみんなを回復！' },
+    { id: 'ireland', ballId: 'ireland_ball', name: 'アイルランド', region: 'europe', tier: 1, cost: 2050, hp: 18, atk: 6, def: 3, mp: 4, role: 'buff', desc: '幸運のクローバーで味方をサポート' },
+    { id: 'czech', ballId: 'czech_ball', name: 'チェコ', region: 'europe', tier: 1, cost: 2150, hp: 22, atk: 6, def: 3, mp: 3, role: 'atk', desc: '中欧の職人技で堅実に戦う' },
+    { id: 'hungary', ballId: 'hungary_ball', name: 'ハンガリー', region: 'europe', tier: 1, cost: 2200, hp: 22, atk: 6, def: 4, mp: 2, role: 'atk', desc: '草原の騎士魂を受け継ぐ勇者' },
+    { id: 'denmark', ballId: 'denmark_ball', name: 'デンマーク', region: 'nordic', tier: 1, cost: 2300, hp: 23, atk: 5, def: 4, mp: 4, role: 'buff', desc: 'ブロックのように堅固な陣形を築く' },
+    { id: 'thailand', ballId: 'thailand_ball', name: 'タイ', region: 'asia', tier: 1, cost: 2150, hp: 20, atk: 6, def: 3, mp: 4, role: 'atk', desc: 'ムエタイ仕込みの鋭いキック！' },
+    { id: 'vietnam', ballId: 'vietnam_ball', name: 'ベトナム', region: 'asia', tier: 1, cost: 2300, hp: 19, atk: 7, def: 3, mp: 3, role: 'atk', desc: '不屈のゲリラ戦術で敵を翻弄！' },
+    { id: 'indonesia', ballId: 'indonesia_ball', name: 'インドネシア', region: 'asia', tier: 1, cost: 2050, hp: 22, atk: 5, def: 4, mp: 4, role: 'heal', desc: 'すげ笠がトレードマークの島国の仲間' },
+    { id: 'mexico', ballId: 'mexico_ball', name: 'メキシコ', region: 'americas', tier: 1, cost: 2300, hp: 23, atk: 6, def: 3, mp: 3, role: 'atk', desc: 'スパイシーなタコスで味方を鼓舞！' },
+    { id: 'peru', ballId: 'peru_ball', name: 'ペルー', region: 'americas', tier: 1, cost: 2150, hp: 20, atk: 5, def: 4, mp: 5, role: 'buff', desc: 'アンデスの高地で鍛えたタフな精神' },
+    { id: 'colombia', ballId: 'colombia_ball', name: 'コロンビア', region: 'americas', tier: 1, cost: 2200, hp: 21, atk: 6, def: 3, mp: 4, role: 'atk', desc: '濃厚コーヒーのパワーで全力突撃！' },
 
-    // Tier 2
-    { id: 'viking', ballId: 'viking_ball', name: 'バイキング', region: 'nordic', tier: 2, cost: 1350, hp: 38, atk: 12, def: 5, mp: 2, role: 'atk', desc: '北欧の荒くれ者！強力な斧追撃' },
-    { id: 'austria', ballId: 'austria_ball', name: 'オーストリア', region: 'europe', tier: 2, cost: 1250, hp: 30, atk: 7, def: 7, mp: 10, role: 'heal', desc: 'クラシック音楽で全員を癒やす' },
-    { id: 'argentina', ballId: 'argentina_ball', name: 'アルゼンチン', region: 'americas', tier: 2, cost: 1300, hp: 32, atk: 11, def: 5, mp: 4, role: 'atk', desc: '華麗なドリブルでボスの隙を突く' },
-    { id: 'turkey', ballId: 'turkey_ball', name: 'トルコ', region: 'asia', tier: 2, cost: 1350, hp: 36, atk: 10, def: 6, mp: 4, role: 'atk', desc: '東西の架け橋となる頼れる戦士' },
-    { id: 'saudi', ballId: 'saudi_ball', name: 'サウジアラビア', region: 'asia', tier: 2, cost: 1450, hp: 30, atk: 9, def: 6, mp: 8, role: 'buff', desc: 'オイルマネーで味方の攻撃力を底上げ' },
-    { id: 'morocco', ballId: 'morocco_ball', name: 'モロッコ', region: 'ancient', tier: 2, cost: 1250, hp: 32, atk: 8, def: 7, mp: 8, role: 'buff', desc: '砂漠の知恵でパーティを守る' },
+    // ==================== Tier 2 (17 companions: 2700G - 3400G) ====================
+    { id: 'viking', ballId: 'viking_ball', name: 'バイキング', region: 'nordic', tier: 2, cost: 4300, hp: 34, atk: 11, def: 5, mp: 2, role: 'atk', desc: '北欧の荒くれ者！強力な斧追撃' },
+    { id: 'austria', ballId: 'austria_ball', name: 'オーストリア', region: 'europe', tier: 2, cost: 3950, hp: 28, atk: 7, def: 7, mp: 9, role: 'heal', desc: 'クラシック音楽で全員を癒やす' },
+    { id: 'argentina', ballId: 'argentina_ball', name: 'アルゼンチン', region: 'americas', tier: 2, cost: 4150, hp: 30, atk: 10, def: 5, mp: 4, role: 'atk', desc: '華麗なドリブルでボスの隙を突く' },
+    { id: 'turkey', ballId: 'turkey_ball', name: 'トルコ', region: 'asia', tier: 2, cost: 4300, hp: 33, atk: 10, def: 6, mp: 4, role: 'atk', desc: '東西の架け橋となる頼れる戦士' },
+    { id: 'saudi', ballId: 'saudi_ball', name: 'サウジアラビア', region: 'asia', tier: 2, cost: 4550, hp: 28, atk: 9, def: 6, mp: 8, role: 'buff', desc: 'オイルマネーで味方の攻撃力を底上げ' },
+    { id: 'morocco', ballId: 'morocco_ball', name: 'モロッコ', region: 'ancient', tier: 2, cost: 3950, hp: 30, atk: 8, def: 7, mp: 7, role: 'buff', desc: '砂漠の知恵でパーティを守る' },
+    { id: 'canada', ballId: 'canada_ball', name: 'カナダ', region: 'americas', tier: 2, cost: 4050, hp: 36, atk: 8, def: 7, mp: 6, role: 'heal', desc: 'メープルシロップと優しさで味方を支える' },
+    { id: 'australia', ballId: 'australia_ball', name: 'オーストラリア', region: 'americas', tier: 2, cost: 4200, hp: 34, atk: 10, def: 5, mp: 4, role: 'atk', desc: '野生の大地を生き抜くタフな戦士' },
+    { id: 'finland', ballId: 'finland_ball', name: 'フィンランド', region: 'nordic', tier: 2, cost: 4400, hp: 32, atk: 12, def: 5, mp: 4, role: 'atk', desc: '雪原の凄腕スナイパー！命中率抜群' },
+    { id: 'norway', ballId: 'norway_ball', name: 'ノルウェー', region: 'nordic', tier: 2, cost: 4200, hp: 35, atk: 9, def: 7, mp: 5, role: 'buff', desc: 'フィヨルドの守護者！高い耐久力' },
+    { id: 'iceland', ballId: 'iceland_ball', name: 'アイスランド', region: 'nordic', tier: 2, cost: 4000, hp: 29, atk: 8, def: 6, mp: 10, role: 'heal', desc: '氷と火山の温泉パワーで癒やす' },
+    { id: 'ukraine', ballId: 'ukraine_ball', name: 'ウクライナ', region: 'europe', tier: 2, cost: 4350, hp: 35, atk: 10, def: 7, mp: 4, role: 'atk', desc: 'ひまわり畑を守る不屈の勇者！' },
+    { id: 'india', ballId: 'india_ball', name: 'インド', region: 'asia', tier: 2, cost: 4500, hp: 30, atk: 9, def: 6, mp: 10, role: 'buff', desc: 'スパイスと最先端ITで味方を強化！' },
+    { id: 'singapore', ballId: 'singapore', name: 'トライガポール', region: 'asia', tier: 2, cost: 4600, hp: 28, atk: 10, def: 7, mp: 9, role: 'buff', desc: '三角形の超エリート金融国家！' },
+    { id: 'south_africa', ballId: 'south_africa_ball', name: '南アフリカ', region: 'ancient', tier: 2, cost: 4050, hp: 34, atk: 9, def: 6, mp: 5, role: 'atk', desc: '虹の国から来たエネルギッシュな仲間' },
+    { id: 'cameroon', ballId: 'cameroon_ball', name: 'カメルーン', region: 'ancient', tier: 2, cost: 3850, hp: 33, atk: 10, def: 5, mp: 4, role: 'atk', desc: '不屈のライオン級のフィジカル！' },
+    { id: 'pirate', ballId: 'pirate_ball', name: 'カリブ海賊ボール', region: 'americas', tier: 2, cost: 4300, hp: 30, atk: 12, def: 4, mp: 4, role: 'atk', desc: 'お宝と大砲を愛する陽気な海賊！' },
 
-    // Tier 3
-    { id: 'spqr', ballId: 'spqr', name: '古代ローマ', region: 'ancient', tier: 3, cost: 2200, hp: 55, atk: 17, def: 11, mp: 8, role: 'atk', desc: '伝説の帝国軍団！圧倒的な攻守バランス' },
-    { id: 'vatican', ballId: 'vatican_mage', name: 'バチカン魔導士', region: 'europe', tier: 3, cost: 2150, hp: 42, atk: 11, def: 9, mp: 18, role: 'heal', desc: '聖なる光でパーティを大回復！' },
-    { id: 'russia', ballId: 'russia', name: 'ロシア', region: 'nordic', tier: 3, cost: 2300, hp: 65, atk: 18, def: 10, mp: 4, role: 'atk', desc: '冬将軍のタフさと圧倒的な一撃' },
-    { id: 'nepal', ballId: 'nepal_demon', name: 'ネパール', region: 'asia', tier: 3, cost: 2250, hp: 48, atk: 20, def: 7, mp: 6, role: 'atk', desc: '鋭い牙でラスボスに噛みつく最強アタッカー' },
-    { id: 'israel', ballId: 'israel_cube', name: 'イスラエルキューブ', region: 'ancient', tier: 3, cost: 2200, hp: 44, atk: 14, def: 12, mp: 14, role: 'buff', desc: '四次元ハイパーキューブの超科学支援' },
-    { id: 'chile', ballId: 'chile_snake', name: 'チリ', region: 'americas', tier: 3, cost: 2100, hp: 50, atk: 16, def: 9, mp: 8, role: 'atk', desc: '細長すぎる体でボスをぐるぐる拘束！' }
+    // ==================== Tier 3 (15 companions: 4500G - 5500G) ====================
+    { id: 'spqr', ballId: 'spqr', name: '古代ローマ', region: 'ancient', tier: 3, cost: 6900, hp: 50, atk: 16, def: 10, mp: 8, role: 'atk', desc: '伝説の帝国軍団！圧倒的な攻守バランス' },
+    { id: 'vatican', ballId: 'vatican_mage', name: 'バチカン魔導士', region: 'europe', tier: 3, cost: 6600, hp: 40, atk: 11, def: 8, mp: 16, role: 'heal', desc: '聖なる光でパーティを大回復！' },
+    { id: 'russia', ballId: 'russia', name: 'ロシア', region: 'nordic', tier: 3, cost: 7200, hp: 58, atk: 17, def: 9, mp: 4, role: 'atk', desc: '冬将軍のタフさと圧倒的な一撃' },
+    { id: 'nepal', ballId: 'nepal_demon', name: 'ネパール', region: 'asia', tier: 3, cost: 7050, hp: 44, atk: 19, def: 7, mp: 6, role: 'atk', desc: '鋭い牙でラスボスに噛みつく最強アタッカー' },
+    { id: 'israel', ballId: 'israel_cube', name: 'イスラエルキューブ', region: 'ancient', tier: 3, cost: 6850, hp: 42, atk: 13, def: 11, mp: 14, role: 'buff', desc: '四次元ハイパーキューブの超科学支援' },
+    { id: 'chile', ballId: 'chile_snake', name: 'チリ', region: 'americas', tier: 3, cost: 6500, hp: 46, atk: 15, def: 8, mp: 8, role: 'atk', desc: '細長すぎる体でボスをぐるぐる拘束！' },
+    { id: 'china', ballId: 'china_ball', name: '中国', region: 'asia', tier: 3, cost: 7100, hp: 52, atk: 16, def: 9, mp: 8, role: 'atk', desc: '四千年の歴史とカンフー奥義が炸裂！' },
+    { id: 'kazakh', ballId: 'kazakh_brick', name: 'カザフブリック', region: 'asia', tier: 3, cost: 6750, hp: 56, atk: 14, def: 12, mp: 6, role: 'buff', desc: 'レンガ型の鉄壁ボディ！最高の盾役' },
+    { id: 'hussar', ballId: 'boss_hussar', name: '翼騎兵フサリア', region: 'europe', tier: 3, cost: 7300, hp: 48, atk: 19, def: 9, mp: 6, role: 'atk', desc: 'ポーランド最強伝説の翼騎兵が降臨！' },
+    { id: 'napoleon', ballId: 'boss_napoleon', name: '皇帝ナポレオン', region: 'europe', tier: 3, cost: 7250, hp: 46, atk: 18, def: 9, mp: 10, role: 'atk', desc: '「余の辞書に不可能はない！」砲兵戦術の天才' },
+    { id: 'byzantine', ballId: 'boss_byzantine', name: 'ビザンツ帝国', region: 'ancient', tier: 3, cost: 6850, hp: 48, atk: 14, def: 11, mp: 12, role: 'heal', desc: 'ギリシャの火と黄金の城壁で仲間を守る' },
+    { id: 'egypt_mummy', ballId: 'egypt_mummy', name: '古代エジプト王', region: 'ancient', tier: 3, cost: 6700, hp: 46, atk: 15, def: 10, mp: 11, role: 'buff', desc: 'ピラミッドの神秘で味方に祝福を授ける' },
+    { id: 'british_emp', ballId: 'boss_british_empire', name: '大英帝国紳士', region: 'europe', tier: 3, cost: 7400, hp: 50, atk: 17, def: 10, mp: 12, role: 'buff', desc: '七つの海を制した圧倒的ネイビー火力！' },
+    { id: 'lunar_rabbit', ballId: 'lunar_rabbit', name: '月面ウサギボール', region: 'americas', tier: 3, cost: 6550, hp: 44, atk: 16, def: 8, mp: 14, role: 'heal', desc: '月からやってきた不思議な癒やしキャラ' },
+    { id: 'astro_soviet', ballId: 'astro_soviet', name: '宇宙飛行士ボール', region: 'nordic', tier: 3, cost: 7450, hp: 54, atk: 18, def: 10, mp: 10, role: 'atk', desc: 'ポーランドの夢を乗せて宇宙から援護射撃！' }
   ];
 
   const SYNERGIES = [
@@ -221,53 +254,95 @@ window.PBLifeData = (() => {
     }
   ];
 
+  // 5 Equipment Slots: weapon, head, body, shield, accessory
+  const EQUIP_SLOTS = [
+    { id: 'weapon',    label: '武器',   icon: '⚔️' },
+    { id: 'head',      label: '頭',     icon: '🪖' },
+    { id: 'body',      label: '体',     icon: '🛡️' },
+    { id: 'shield',    label: '盾',     icon: '🔰' },
+    { id: 'accessory', label: 'アクセ', icon: '💎' }
+  ];
+
+  // 45 Equipment Items across 5 slots (including 5 Ultra-Rare Legendary pieces!)
+  // Strongly buffed stats so an Equipment-focused build can battle bosses without buying companions!
   const EQUIPMENT = [
-    // Weapons
-    { id: 'w_plunger', name: 'ピカピカ・ラバーカップ', slot: 'weapon', tier: 1, cost: 500, atk: 7, def: 0, hp: 10, mp: 0, crit: 0.05, icon: '🪠', desc: 'ポーランド伝統の必殺ツール' },
-    { id: 'w_baguette', name: '硬質バゲットソード', slot: 'weapon', tier: 1, cost: 650, atk: 10, def: 1, hp: 0, mp: 0, crit: 0.05, icon: '🥖', desc: '焼いて3日目の超硬度フランスパン' },
-    { id: 'w_katana', name: '名刀・ムラマサ', slot: 'weapon', tier: 2, cost: 1300, atk: 18, def: 0, hp: 0, mp: 4, crit: 0.12, icon: '⚔️', desc: '切れ味抜群の日本刀' },
-    { id: 'w_viking_axe', name: '雷神のバトルアックス', slot: 'weapon', tier: 2, cost: 1400, atk: 21, def: 0, hp: 15, mp: 0, crit: 0.08, icon: '🪓', desc: '重厚な一撃を叩き込む北欧の斧' },
-    { id: 'w_freedom_bazooka', name: 'フリーダム・バズーカ', slot: 'weapon', tier: 3, cost: 2400, atk: 32, def: 0, hp: 15, mp: 0, crit: 0.15, icon: '🚀', desc: '民主主義の火力を極めた最終兵器' },
-    { id: 'w_excalibur', name: '聖剣エクスカリバー', slot: 'weapon', tier: 3, cost: 2600, atk: 30, def: 6, hp: 25, mp: 10, crit: 0.15, icon: '🗡️', desc: '伝説の王の剣。攻守ともに完璧' },
+    // ==================== WEAPON (武器: 9 items) ====================
+    { id: 'w_plunger', name: 'ピカピカ・ラバーカップ', slot: 'weapon', tier: 1, cost: 1700, atk: 24, def: 2, hp: 25, mp: 0, crit: 0.06, icon: '🪠', desc: 'ポーランド伝統の必殺ツール' },
+    { id: 'w_baguette', name: '硬質バゲットソード', slot: 'weapon', tier: 1, cost: 1950, atk: 30, def: 3, hp: 15, mp: 0, crit: 0.08, icon: '🥖', desc: '焼いて3日目の超硬度フランスパン' },
+    { id: 'w_saber', name: 'フサリアの騎兵サーベル', slot: 'weapon', tier: 1, cost: 2150, atk: 34, def: 2, hp: 20, mp: 4, crit: 0.08, icon: '🗡️', desc: '欧州を駆け抜けた伝説の軍刀' },
+    { id: 'w_katana', name: '名刀・ムラマサ', slot: 'weapon', tier: 2, cost: 3600, atk: 52, def: 4, hp: 35, mp: 8, crit: 0.14, icon: '⚔️', desc: '切れ味抜群の日本刀' },
+    { id: 'w_viking_axe', name: '雷神のバトルアックス', slot: 'weapon', tier: 2, cost: 3850, atk: 58, def: 2, hp: 50, mp: 0, crit: 0.1, icon: '🪓', desc: '重厚な一撃を叩き込む北欧の斧' },
+    { id: 'w_spqr_gladius', name: '皇帝のグラディウス', slot: 'weapon', tier: 2, cost: 4000, atk: 55, def: 8, hp: 45, mp: 6, crit: 0.12, icon: '🏛️', desc: '古代ローマ皇帝が愛した黄金剣' },
+    { id: 'w_freedom_bazooka', name: 'フリーダム・バズーカ', slot: 'weapon', tier: 3, cost: 6200, atk: 86, def: 5, hp: 60, mp: 6, crit: 0.18, icon: '🚀', desc: '民主主義の火力を極めた最終兵器' },
+    { id: 'w_excalibur', name: '聖剣エクスカリバー', slot: 'weapon', tier: 3, cost: 6700, atk: 82, def: 14, hp: 80, mp: 16, crit: 0.18, icon: '✨', desc: '伝説の王の剣。攻守ともに完璧' },
+    { id: 'w_rare_cosmos', name: '【超レア】ポーランド宇宙砲・星砕き', slot: 'weapon', tier: 3, rare: true, cost: 9700, atk: 138, def: 22, hp: 130, mp: 24, crit: 0.28, icon: '🌌', desc: '宇宙の彼方から降臨した伝説の超兵器！圧倒的火力！' },
 
-    // Armors
-    { id: 'a_beret', name: 'おしゃれベレー帽', slot: 'armor', tier: 1, cost: 450, atk: 0, def: 5, hp: 20, mp: 4, crit: 0, icon: '🧢', desc: '気分が上がって打たれ強くなる' },
-    { id: 'a_euro_shield', name: 'ユーロの盾', slot: 'armor', tier: 1, cost: 650, atk: 0, def: 8, hp: 25, mp: 0, crit: 0, icon: '🛡️', desc: '堅実な経済力で攻撃を防ぐ' },
-    { id: 'a_samurai', name: '紅蓮の侍アーマー', slot: 'armor', tier: 2, cost: 1250, atk: 4, def: 13, hp: 40, mp: 0, crit: 0, icon: '🥋', desc: '動きやすさと堅牢さを両立した鎧' },
-    { id: 'a_swiss_vault', name: 'スイス銀行の金庫鎧', slot: 'armor', tier: 2, cost: 1450, atk: 0, def: 17, hp: 50, mp: 0, crit: 0, icon: '🏦', desc: '鉄壁の守りを誇る重装甲' },
-    { id: 'a_spacesuit', name: '宇宙服マークIV', slot: 'armor', tier: 3, cost: 2350, atk: 6, def: 22, hp: 75, mp: 10, crit: 0, icon: '👨‍🚀', desc: 'これでポーランドも宇宙に行ける！？' },
-    { id: 'a_aegis', name: 'イージス・バリアスーツ', slot: 'armor', tier: 3, cost: 2550, atk: 4, def: 26, hp: 90, mp: 8, crit: 0, icon: '🔰', desc: '最強の防衛システムを搭載した装甲' },
+    // ==================== HEAD (頭: 9 items) ====================
+    { id: 'h_beret', name: 'おしゃれベレー帽', slot: 'head', tier: 1, cost: 1550, atk: 6, def: 10, hp: 45, mp: 8, crit: 0.04, icon: '🧢', desc: '気分が上がって打たれ強くなる' },
+    { id: 'h_ushanka', name: 'もふもふウシャンカ', slot: 'head', tier: 1, cost: 1750, atk: 4, def: 13, hp: 55, mp: 6, crit: 0, icon: '🎩', desc: '極寒の吹雪もへっちゃらな防寒帽' },
+    { id: 'h_sombrero', name: '情熱ソンブレロ', slot: 'head', tier: 1, cost: 1800, atk: 10, def: 9, hp: 45, mp: 8, crit: 0.06, icon: '👒', desc: '陽気なパワーで攻撃力もアップ！' },
+    { id: 'h_pickelhaube', name: '鉄血ピッケルハウベ', slot: 'head', tier: 2, cost: 3300, atk: 16, def: 20, hp: 85, mp: 10, crit: 0.06, icon: '🪖', desc: 'プロイセン伝統のスパイク兜！頭突きも強力' },
+    { id: 'h_kabuto', name: '戦国武将の兜', slot: 'head', tier: 2, cost: 3500, atk: 18, def: 22, hp: 90, mp: 12, crit: 0.08, icon: '⛩️', desc: '黄金の鍬形が輝く名将の兜' },
+    { id: 'h_pharaoh', name: 'ファラオの黄金頭巾', slot: 'head', tier: 2, cost: 3650, atk: 14, def: 20, hp: 85, mp: 22, crit: 0.06, icon: '👑', desc: '古代の魔力が宿る神秘の頭飾り' },
+    { id: 'h_space_helmet', name: 'アポロ宇宙ヘルメット', slot: 'head', tier: 3, cost: 5800, atk: 24, def: 32, hp: 145, mp: 24, crit: 0.1, icon: '👩‍🚀', desc: '宇宙線すら跳ね返す最新鋭ヘルメット' },
+    { id: 'h_laurel', name: '世界皇帝の月桂冠', slot: 'head', tier: 3, cost: 6150, atk: 28, def: 30, hp: 140, mp: 30, crit: 0.14, icon: '🌿', desc: '世界中の英雄が認めた栄光の冠' },
+    { id: 'h_rare_divine', name: '【超レア】創世神のギャラクシークラウン', slot: 'head', tier: 3, rare: true, cost: 9200, atk: 46, def: 52, hp: 240, mp: 46, crit: 0.18, icon: '🌠', desc: '星々の加護を受ける幻の王冠！全能力が劇的に上昇！' },
 
-    // Accessories
-    { id: 'c_clover', name: '幸運の四つ葉', slot: 'accessory', tier: 1, cost: 500, atk: 3, def: 2, hp: 15, mp: 4, crit: 0.1, icon: '🍀', desc: 'クリティカル率が上がるお守り' },
-    { id: 'c_teacup', name: 'ロイヤルティーカップ', slot: 'accessory', tier: 1, cost: 600, atk: 2, def: 3, hp: 15, mp: 12, crit: 0, icon: '🍵', desc: 'MPが大きく増える優雅なカップ' },
-    { id: 'c_swiss_knife', name: '万能スイスナイフ', slot: 'accessory', tier: 2, cost: 1200, atk: 10, def: 6, hp: 20, mp: 6, crit: 0.08, icon: '🔧', desc: 'どんなピンチにも対応できる万能具' },
-    { id: 'c_passport', name: '最強外交パスポート', slot: 'accessory', tier: 2, cost: 1300, atk: 6, def: 8, hp: 35, mp: 12, crit: 0.05, icon: '🛂', desc: '世界中どこでもVIP待遇の証' },
-    { id: 'c_crown', name: '世界連邦の王冠', slot: 'accessory', tier: 3, cost: 2250, atk: 15, def: 12, hp: 50, mp: 18, crit: 0.12, icon: '👑', desc: '全能力を劇的に引き上げる至宝' },
-    { id: 'c_star', name: '宇宙の星のかけら', slot: 'accessory', tier: 3, cost: 2400, atk: 20, def: 8, hp: 40, mp: 20, crit: 0.18, icon: '🌟', desc: '宇宙の神秘を秘めた最強アクセサリ' }
+    // ==================== BODY (体: 9 items) ====================
+    { id: 'b_trench', name: '英国紳士トレンチコート', slot: 'body', tier: 1, cost: 1700, atk: 4, def: 14, hp: 65, mp: 6, crit: 0, icon: '🧥', desc: '雨風も攻撃もしなやかに受け流す' },
+    { id: 'b_poncho', name: 'アンデス守護ポンチョ', slot: 'body', tier: 1, cost: 1800, atk: 6, def: 15, hp: 75, mp: 4, crit: 0, icon: '👘', desc: '伝統織物の頑丈な防具' },
+    { id: 'b_kimono', name: '剣豪の羽織袴', slot: 'body', tier: 1, cost: 2050, atk: 12, def: 14, hp: 70, mp: 8, crit: 0.05, icon: '🥋', desc: '身軽な動きでカウンターを狙える' },
+    { id: 'b_samurai', name: '紅蓮の侍アーマー', slot: 'body', tier: 2, cost: 3600, atk: 16, def: 28, hp: 135, mp: 8, crit: 0.06, icon: '🏮', desc: '動きやすさと堅牢さを両立した大鎧' },
+    { id: 'b_swiss_vault', name: 'スイス銀行の金庫鎧', slot: 'body', tier: 2, cost: 3850, atk: 8, def: 34, hp: 160, mp: 6, crit: 0, icon: '🏦', desc: '鉄壁の守りを誇る超重装甲' },
+    { id: 'b_hussar_armor', name: '翼騎兵の白銀プレート', slot: 'body', tier: 2, cost: 4000, atk: 20, def: 30, hp: 145, mp: 10, crit: 0.08, icon: '🪽', desc: '背中の翼が輝く伝説の騎士鎧' },
+    { id: 'b_spacesuit', name: '宇宙服マークIV', slot: 'body', tier: 3, cost: 6150, atk: 22, def: 46, hp: 230, mp: 20, crit: 0.08, icon: '👨‍🚀', desc: 'これでポーランドも宇宙に行ける！？' },
+    { id: 'b_aegis', name: 'イージス・バリアスーツ', slot: 'body', tier: 3, cost: 6550, atk: 18, def: 52, hp: 260, mp: 18, crit: 0.06, icon: '🦾', desc: '最強の防衛システムを搭載した装甲' },
+    { id: 'b_rare_gundam', name: '【超レア】超合金・地球防衛パワードスーツ', slot: 'body', tier: 3, rare: true, cost: 10000, atk: 44, def: 78, hp: 390, mp: 32, crit: 0.12, icon: '🤖', desc: 'ボスの全体攻撃すら弾き返す伝説の超装甲！' },
+
+    // ==================== SHIELD (盾: 9 items) ====================
+    { id: 's_euro', name: 'ユーロの盾', slot: 'shield', tier: 1, cost: 1600, atk: 2, def: 13, hp: 55, mp: 4, crit: 0, icon: '🛡️', desc: '堅実な経済力で攻撃を防ぐ' },
+    { id: 's_maple', name: 'メープル・ウッドシールド', slot: 'shield', tier: 1, cost: 1750, atk: 4, def: 14, hp: 65, mp: 6, crit: 0, icon: '🍁', desc: 'カナダ産の大木で作った頑丈な盾' },
+    { id: 's_pizza', name: '超硬ピッツァシールド', slot: 'shield', tier: 1, cost: 1900, atk: 6, def: 15, hp: 60, mp: 4, crit: 0.04, icon: '🍕', desc: '香ばしい香りで敵の攻撃をそらす！？' },
+    { id: 's_roman_scutum', name: 'ローマ軍団の大盾', slot: 'shield', tier: 2, cost: 3450, atk: 10, def: 26, hp: 115, mp: 6, crit: 0.04, icon: '🏛️', desc: 'テストゥド陣形で矢の雨を完全防御' },
+    { id: 's_sparta', name: 'スパルタの青銅盾', slot: 'shield', tier: 2, cost: 3650, atk: 16, def: 28, hp: 120, mp: 4, crit: 0.06, icon: '⚔️', desc: '盾で殴っても強烈な戦士の盾' },
+    { id: 's_nordic_frost', name: '氷河のルーンシールド', slot: 'shield', tier: 2, cost: 3800, atk: 12, def: 28, hp: 115, mp: 14, crit: 0.05, icon: '❄️', desc: '北欧の魔法ルーンが刻まれた氷盾' },
+    { id: 's_un_barrier', name: '国連ピース・ディフレクター', slot: 'shield', tier: 3, cost: 5950, atk: 18, def: 42, hp: 185, mp: 18, crit: 0.06, icon: '🌐', desc: '平和のエネルギー場であらゆる攻撃を軽減' },
+    { id: 's_titanium', name: 'チタン合金・軌道シールド', slot: 'shield', tier: 3, cost: 6350, atk: 20, def: 48, hp: 200, mp: 12, crit: 0.08, icon: '🔰', desc: '衛星のレーザーすら反射する最強の盾' },
+    { id: 's_rare_aegis_god', name: '【超レア】神盾アイギス・オムニバス', slot: 'shield', tier: 3, rare: true, cost: 9450, atk: 38, def: 72, hp: 310, mp: 28, crit: 0.12, icon: '🔱', desc: '神話に語られる絶対防御の盾！圧倒的な生存力！' },
+
+    // ==================== ACCESSORY (アクセ: 9 items) ====================
+    { id: 'c_clover', name: '幸運の四つ葉', slot: 'accessory', tier: 1, cost: 1550, atk: 10, def: 6, hp: 35, mp: 8, crit: 0.12, icon: '🍀', desc: 'クリティカル率が大きく上がるお守り' },
+    { id: 'c_teacup', name: 'ロイヤルティーカップ', slot: 'accessory', tier: 1, cost: 1700, atk: 8, def: 8, hp: 40, mp: 18, crit: 0.04, icon: '🍵', desc: 'MPが大きく増える優雅なカップ' },
+    { id: 'c_gold_coin', name: '黄金の貿易メダル', slot: 'accessory', tier: 1, cost: 1900, atk: 12, def: 8, hp: 45, mp: 10, crit: 0.08, icon: '🪙', desc: '世界中の商人が羨む幸運のメダル' },
+    { id: 'c_swiss_knife', name: '万能スイスナイフ', slot: 'accessory', tier: 2, cost: 3400, atk: 24, def: 14, hp: 70, mp: 12, crit: 0.12, icon: '🔧', desc: 'どんなピンチにも対応できる万能具' },
+    { id: 'c_passport', name: '最強外交パスポート', slot: 'accessory', tier: 2, cost: 3600, atk: 20, def: 18, hp: 90, mp: 20, crit: 0.08, icon: '🛂', desc: '世界中どこでもVIP待遇の証' },
+    { id: 'c_compass', name: '大航海時代の黄金羅針盤', slot: 'accessory', tier: 2, cost: 3700, atk: 26, def: 15, hp: 80, mp: 16, crit: 0.14, icon: '🧭', desc: '勝利への航路を指し示す秘宝' },
+    { id: 'c_crown', name: '世界連邦の宝珠', slot: 'accessory', tier: 3, cost: 6000, atk: 38, def: 26, hp: 135, mp: 30, crit: 0.16, icon: '💎', desc: '全能力を劇的に引き上げる至宝' },
+    { id: 'c_star', name: '宇宙の星のかけら', slot: 'accessory', tier: 3, cost: 6350, atk: 46, def: 20, hp: 120, mp: 34, crit: 0.22, icon: '🌟', desc: '宇宙の神秘を秘めた最強アクセサリ' },
+    { id: 'c_rare_infinity', name: '【超レア】ワールド・インフィニティリング', slot: 'accessory', tier: 3, rare: true, cost: 10150, atk: 78, def: 44, hp: 220, mp: 55, crit: 0.28, icon: '💍', desc: '地球と宇宙の力が凝縮された究極の指輪！' }
   ];
 
   const SKILLS = [
     // Starting & Tier 1
-    { id: 'plunger_strike', name: 'ラバーカップ強打', mpCost: 5, tier: 1, cost: 500, type: 'damage', power: 1.65, target: 'boss', icon: '🪠', desc: 'ATKの1.65倍ダメージ＋ボスの攻撃力を少し下げる' },
-    { id: 'iai_slash', name: '居合斬り', mpCost: 6, tier: 1, cost: 550, type: 'damage', power: 1.75, critBonus: 0.3, target: 'boss', icon: '⚡', desc: '高いクリティカル率でATKの1.75倍斬撃！' },
-    { id: 'freedom_cannon', name: 'フリーダムキャノン', mpCost: 7, tier: 1, cost: 600, type: 'damage', power: 1.9, target: 'boss', icon: '💥', desc: 'ATKの1.9倍の大火力砲撃！' },
-    { id: 'efficiency_drive', name: '効率アップ指令', mpCost: 6, tier: 1, cost: 550, type: 'buff_all', stat: 'atk', amount: 0.25, turns: 3, target: 'allies', icon: '⚙️', desc: '3ターン、味方全員の攻撃力+25%！' },
-    { id: 'tea_time', name: 'ティータイム', mpCost: 7, tier: 1, cost: 600, type: 'heal_all', power: 48, target: 'allies', icon: '🍵', desc: '味方全員のHPを回復する優雅なお茶会' },
-    { id: 'baguette_flurry', name: 'バゲット連撃', mpCost: 6, tier: 1, cost: 550, type: 'damage', power: 1.8, target: 'boss', icon: '🥖', desc: '高速のパン乱打でATKの1.8倍ダメージ！' },
-    { id: 'neutral_guard', name: '中立ディフェンス', mpCost: 6, tier: 1, cost: 550, type: 'buff_all', stat: 'def', amount: 0.35, turns: 3, target: 'allies', icon: '🛡️', desc: '3ターン、味方全員の防御力+35%！' },
-    { id: 'nordic_blizzard', name: '北欧ブリザード', mpCost: 7, tier: 1, cost: 600, type: 'damage_debuff', power: 1.6, debuff: 'atk', target: 'boss', icon: '❄️', desc: 'ATKの1.6倍ダメージ＋ボスの攻撃力ダウン！' },
+    { id: 'plunger_strike', name: 'ラバーカップ強打', mpCost: 5, tier: 1, cost: 1250, type: 'damage', power: 1.65, target: 'boss', icon: '🪠', desc: 'ATKの1.65倍ダメージ＋ボスの攻撃力を少し下げる' },
+    { id: 'iai_slash', name: '居合斬り', mpCost: 6, tier: 1, cost: 1350, type: 'damage', power: 1.75, critBonus: 0.3, target: 'boss', icon: '⚡', desc: '高いクリティカル率でATKの1.75倍斬撃！' },
+    { id: 'freedom_cannon', name: 'フリーダムキャノン', mpCost: 7, tier: 1, cost: 1500, type: 'damage', power: 1.9, target: 'boss', icon: '💥', desc: 'ATKの1.9倍の大火力砲撃！' },
+    { id: 'efficiency_drive', name: '効率アップ指令', mpCost: 6, tier: 1, cost: 1300, type: 'buff_all', stat: 'atk', amount: 0.25, turns: 3, target: 'allies', icon: '⚙️', desc: '3ターン、味方全員の攻撃力+25%！' },
+    { id: 'tea_time', name: 'ティータイム', mpCost: 7, tier: 1, cost: 1450, type: 'heal_all', power: 60, target: 'allies', icon: '🍵', desc: '味方全員のHPを回復する優雅なお茶会' },
+    { id: 'baguette_flurry', name: 'バゲット連撃', mpCost: 6, tier: 1, cost: 1350, type: 'damage', power: 1.8, target: 'boss', icon: '🥖', desc: '高速のパン乱打でATKの1.8倍ダメージ！' },
+    { id: 'neutral_guard', name: '中立ディフェンス', mpCost: 6, tier: 1, cost: 1300, type: 'buff_all', stat: 'def', amount: 0.35, turns: 3, target: 'allies', icon: '🛡️', desc: '3ターン、味方全員の防御力+35%！' },
+    { id: 'nordic_blizzard', name: '北欧ブリザード', mpCost: 7, tier: 1, cost: 1500, type: 'damage_debuff', power: 1.6, debuff: 'atk', target: 'boss', icon: '❄️', desc: 'ATKの1.6倍ダメージ＋ボスの攻撃力ダウン！' },
 
     // Tier 2
-    { id: 'oda_heal', name: 'ODA緊急支援', mpCost: 9, tier: 2, cost: 1100, type: 'heal_all', power: 85, target: 'allies', icon: '🚑', desc: '味方全員のHPを大幅回復＋連帯ゲージ+12%！' },
-    { id: 'tariff_break', name: '超関税ブレイク', mpCost: 8, tier: 2, cost: 1150, type: 'damage_debuff', power: 2.0, debuff: 'def', target: 'boss', icon: '📉', desc: 'ATKの2.0倍ダメージ＋ボスの防御力を下げる！' },
-    { id: 'viking_rage', name: 'バイキング・レイジ', mpCost: 9, tier: 2, cost: 1200, type: 'damage', power: 2.35, target: 'boss', icon: '🪓', desc: '魂の雄叫びでATKの2.35倍ダメージ！' },
-    { id: 'world_revive', name: '国際救助隊', mpCost: 10, tier: 2, cost: 1250, type: 'revive_heal', power: 95, target: 'allies', icon: '❤️‍🩹', desc: '倒れた仲間を復活させ、全員のHPを回復！' },
+    { id: 'oda_heal', name: 'ODA緊急支援', mpCost: 9, tier: 2, cost: 2550, type: 'heal_all', power: 110, target: 'allies', icon: '🚑', desc: '味方全員のHPを大幅回復＋連帯ゲージ+12%！' },
+    { id: 'tariff_break', name: '超関税ブレイク', mpCost: 8, tier: 2, cost: 2650, type: 'damage_debuff', power: 2.0, debuff: 'def', target: 'boss', icon: '📉', desc: 'ATKの2.0倍ダメージ＋ボスの防御力を下げる！' },
+    { id: 'viking_rage', name: 'バイキング・レイジ', mpCost: 9, tier: 2, cost: 2800, type: 'damage', power: 2.35, target: 'boss', icon: '🪓', desc: '魂の雄叫びでATKの2.35倍ダメージ！' },
+    { id: 'world_revive', name: '国際救助隊', mpCost: 10, tier: 2, cost: 2950, type: 'revive_heal', power: 120, target: 'allies', icon: '❤️‍🩹', desc: '倒れた仲間を復活させ、全員のHPを回復！' },
 
     // Tier 3
-    { id: 'space_meteor', name: 'スペース・メテオ', mpCost: 13, tier: 3, cost: 2000, type: 'damage', power: 3.1, critBonus: 0.2, target: 'boss', icon: '☄️', desc: '宇宙からの隕石落とし！ATKの3.1倍超ダメージ！' },
-    { id: 'un_sanction', name: '国連グランドバリア', mpCost: 12, tier: 3, cost: 1950, type: 'heal_and_buff', power: 90, target: 'allies', icon: '🌐', desc: '全員大回復＋攻防+25%バフ（3ターン）！' },
-    { id: 'golden_strike', name: 'G7ゴールデンアタック', mpCost: 11, tier: 3, cost: 2050, type: 'damage', power: 2.85, uniteBonus: 18, target: 'boss', icon: '✨', desc: 'ATKの2.85倍ダメージ＆連帯ゲージ+18%！' }
+    { id: 'space_meteor', name: 'スペース・メテオ', mpCost: 13, tier: 3, cost: 4550, type: 'damage', power: 3.1, critBonus: 0.2, target: 'boss', icon: '☄️', desc: '宇宙からの隕石落とし！ATKの3.1倍超ダメージ！' },
+    { id: 'un_sanction', name: '国連グランドバリア', mpCost: 12, tier: 3, cost: 4400, type: 'heal_and_buff', power: 130, target: 'allies', icon: '🌐', desc: '全員大回復＋攻防+25%バフ（3ターン）！' },
+    { id: 'golden_strike', name: 'G7ゴールデンアタック', mpCost: 11, tier: 3, cost: 4700, type: 'damage', power: 2.85, uniteBonus: 18, target: 'boss', icon: '✨', desc: 'ATKの2.85倍ダメージ＆連帯ゲージ+18%！' }
   ];
 
   // World-affairs flavored money events (shown whenever landing on a 💰 tile!)
@@ -753,6 +828,7 @@ window.PBLifeData = (() => {
     COUNTRIES,
     COMPANIONS,
     SYNERGIES,
+    EQUIP_SLOTS,
     EQUIPMENT,
     SKILLS,
     MONEY_EVENTS,

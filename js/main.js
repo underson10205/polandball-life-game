@@ -765,6 +765,10 @@
       const compNames = p.companions.map(id => D.getCompanion(id)?.name).filter(Boolean);
       const synTags = stats.synergies.map(s => `<span class="mini-tag syn">${s.icon}${s.name}</span>`).join('');
       const waitTag = p.waitingAtTown !== null ? `<span class="mini-tag wait">🏘️ 町で合流待ち</span>` : '';
+      const eqSummary = (D.EQUIP_SLOTS || []).map(sl => {
+        const eq = p.equip && p.equip[sl.id] ? D.getEquip(p.equip[sl.id]) : null;
+        return `<span class="mini-tag${eq && eq.rare ? ' rare-tag' : ''}" title="${eq ? escapeHtml(eq.name) : sl.label + 'なし'}">${sl.icon}${eq ? eq.icon : '―'}</span>`;
+      }).join('');
       card.innerHTML = `
         <div class="p-card-top">
           <span>${c.flag} ${p.pid + 1}P ${escapeHtml(p.name)}${p.pid === myPid ? ' (自分)' : ''}</span>
@@ -775,6 +779,9 @@
           <span>💧 ${p.mp}/${stats.maxMp}</span>
           <span>⚔️ ${stats.atk}</span>
           <span>🛡️ ${stats.def}</span>
+        </div>
+        <div class="p-tags-row">
+          ${eqSummary}
         </div>
         <div class="p-tags-row">
           ${waitTag}
@@ -942,12 +949,14 @@
 
     const grid = $('shop-items-grid');
     if (activeTab === 'companion') {
+      const allOwnedComps = L.getAllOwnedCompanions(st);
       for (const cid of shop.companions) {
         const comp = D.getCompanion(cid);
         if (!comp) continue;
         const owned = p.companions.includes(cid);
+        const takenByOther = !owned && allOwnedComps.has(cid);
         const price = L.getItemPrice(p, comp.cost);
-        const canBuy = isMyTurn && !owned && p.gold >= price;
+        const canBuy = isMyTurn && !owned && !takenByOther && p.gold >= price;
 
         const el = document.createElement('div');
         el.className = 'shop-item';
@@ -959,8 +968,8 @@
           <div class="shop-item-head"><span>${escapeHtml(comp.name)}</span></div>
           <div class="shop-item-desc">HP+${comp.hp} ATK+${comp.atk} DEF+${comp.def} MP+${comp.mp}<br>${escapeHtml(comp.desc)}</div>
           <div class="shop-item-foot">
-            <span class="price-tag">${owned ? '加入済' : price + 'G'}</span>
-            <button class="btn xs good" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : '雇う'}</button>
+            <span class="price-tag">${owned ? '加入済' : (takenByOther ? '他P加入済' : price + 'G')}</span>
+            <button class="btn xs good" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : (takenByOther ? '×' : '雇う')}</button>
           </div>
         `;
         el.querySelector('.shop-item-head').prepend(cv);
@@ -968,20 +977,34 @@
         grid.appendChild(el);
       }
     } else if (activeTab === 'equipment') {
+      // Show current 5 equipment slots summary bar!
+      const bar = document.createElement('div');
+      bar.className = 'equip-summary-bar';
+      bar.innerHTML = (D.EQUIP_SLOTS || []).map(sl => {
+        const curEq = p.equip && p.equip[sl.id] ? D.getEquip(p.equip[sl.id]) : null;
+        return `<span class="equip-slot-pill${curEq && curEq.rare ? ' rare' : ''}">${sl.icon}${sl.label}: <b>${curEq ? escapeHtml(curEq.name) : 'なし'}</b></span>`;
+      }).join('');
+      grid.appendChild(bar);
+
+      const allClaimed = L.getAllClaimedEquipment(st);
       for (const eid of shop.equipment) {
         const eq = D.getEquip(eid);
         if (!eq) continue;
         const owned = p.equip[eq.slot] === eid;
+        const takenByOther = !owned && allClaimed.has(eid);
         const price = L.getItemPrice(p, eq.cost);
-        const canBuy = isMyTurn && !owned && p.gold >= price;
+        const canBuy = isMyTurn && !owned && !takenByOther && p.gold >= price;
+        const slotMeta = (D.EQUIP_SLOTS || []).find(s => s.id === eq.slot);
+        const slotBadge = slotMeta ? `<span class="slot-badge">${slotMeta.icon}${slotMeta.label}</span>` : '';
+        const rareBadge = eq.rare ? `<span class="rare-badge">✨超レア</span>` : '';
         const el = document.createElement('div');
-        el.className = 'shop-item';
+        el.className = 'shop-item' + (eq.rare ? ' rare' : '');
         el.innerHTML = `
-          <div class="shop-item-head">${eq.icon} ${escapeHtml(eq.name)}</div>
-          <div class="shop-item-desc">ATK+${eq.atk} DEF+${eq.def} HP+${eq.hp} MP+${eq.mp}<br>${escapeHtml(eq.desc)}</div>
+          <div class="shop-item-head">${slotBadge}${rareBadge} ${eq.icon} ${escapeHtml(eq.name)}</div>
+          <div class="shop-item-desc">ATK+${eq.atk} DEF+${eq.def} HP+${eq.hp} MP+${eq.mp}${eq.crit ? ` 急所+${Math.round(eq.crit * 100)}%` : ''}<br>${escapeHtml(eq.desc)}</div>
           <div class="shop-item-foot">
-            <span class="price-tag">${owned ? '装備中' : price + 'G'}</span>
-            <button class="btn xs primary" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : '購入'}</button>
+            <span class="price-tag">${owned ? '装備中' : (takenByOther ? '売切済' : price + 'G')}</span>
+            <button class="btn xs primary" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : (takenByOther ? '×' : '購入')}</button>
           </div>
         `;
         el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'equipment', itemId: eid });
