@@ -1,0 +1,966 @@
+// Main UI Controller & Host-Authoritative Multiplayer Sync for Polandball Life Game
+(() => {
+  const D = window.PBLifeData;
+  const L = window.PBLifeLogic;
+  const V = window.PBLifeView;
+  const R = window.PBRenderer;
+  const Net = window.PBLifeNet;
+  const Sfx = window.PBAudio;
+
+  // Lobby state (synced from Host to Guests)
+  let lobbyMode = null; // 'solo' | 'host' | 'guest'
+  let myPid = 0;
+  let lobbySlots = []; // [{ pid, name, countryId, isCpu, connected }]
+  let selectedBossId = 'random';
+
+  // Active Game State
+  let gameState = null;
+  let currentShopTab = 'companion';
+  let stepTimer = null;
+  let cpuTimer = null;
+  let lastRenderedScreen = 'lobby';
+
+  const $ = (id) => document.getElementById(id);
+
+  function showScreen(name) {
+    for (const s of ['lobby', 'board', 'battle', 'result']) {
+      $('screen-' + s).classList.toggle('active', s === name);
+    }
+    lastRenderedScreen = name;
+    if (name === 'board' || name === 'battle') {
+      setTimeout(() => V.resize(), 40);
+    }
+  }
+
+  function initHeroBalls() {
+    const wrap = $('hero-balls');
+    wrap.innerHTML = '';
+    for (const id of ['poland', 'japan', 'usa', 'germany']) {
+      const cv = document.createElement('canvas');
+      cv.width = 96;
+      cv.height = 96;
+      R.renderBallToCanvas(cv, id, 'happy', 0.2);
+      wrap.appendChild(cv);
+    }
+  }
+
+  function renderCountryGrid() {
+    const grid = $('country-grid');
+    grid.innerHTML = '';
+    const mySlot = lobbySlots.find(s => s.pid === myPid);
+    const chosenId = mySlot ? mySlot.countryId : 'poland';
+
+    for (const c of D.COUNTRIES) {
+      const card = document.createElement('div');
+      card.className = 'country-card' + (c.id === chosenId ? ' selected' : '');
+      const cv = document.createElement('canvas');
+      cv.width = 88;
+      cv.height = 88;
+      R.renderBallToCanvas(cv, c.ballId, 'normal', 0);
+
+      card.innerHTML = `
+        <strong>${c.flag} ${c.name}</strong>
+        <small>HP:${c.maxHp} ATK:${c.atk} 💰${c.gold}G</small>
+        <small><b>${c.passiveName}</b>: ${c.passiveDesc}</small>
+      `;
+      card.prepend(cv);
+      card.addEventListener('click', () => {
+        Sfx.click();
+        if (lobbyMode === 'guest') {
+          Net.sendToHost({ type: 'pick_country', countryId: c.id });
+        } else {
+          const slot = lobbySlots.find(s => s.pid === myPid);
+          if (slot) slot.countryId = c.id;
+          broadcastLobby();
+          renderLobbyRoom();
+        }
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  function renderLobbyRoom() {
+    const isHostSide = lobbyMode === 'solo' || lobbyMode === 'host';
+    $('btn-add-cpu').classList.toggle('hidden', !isHostSide || lobbySlots.length >= 4);
+    $('btn-start-game').classList.toggle('hidden', !isHostSide);
+    $('boss-select-wrap').classList.toggle('hidden', !isHostSide);
+
+    const list = $('lobby-slots');
+    list.innerHTML = '';
+    for (const s of lobbySlots) {
+      const c = D.getCountry(s.countryId);
+      const div = document.createElement('div');
+      div.className = 'slot-card' + (s.pid === myPid ? ' me' : '');
+      const cv = document.createElement('canvas');
+      cv.width = 76;
+      cv.height = 76;
+      R.renderBallToCanvas(cv, c.ballId, 'happy', 0);
+
+      const badge = s.isCpu ? '🤖 CPU' : (s.pid === 0 ? '👑 ホスト' : '🌐 オンライン');
+      div.innerHTML = `
+        <div class="slot-info">
+          <div class="slot-name">${s.pid + 1}P: ${escapeHtml(s.name)} <small>(${badge})</small></div>
+          <div class="slot-sub">${c.flag} ${c.name} — ${c.passiveName}</div>
+        </div>
+      `;
+      div.prepend(cv);
+
+      if (isHostSide && s.isCpu) {
+        const rmBtn = document.createElement('button');
+        rmBtn.className = 'btn xs danger';
+        rmBtn.textContent = '削除';
+        rmBtn.addEventListener('click', () => {
+          Sfx.click();
+          lobbySlots = lobbySlots.filter(x => x.pid !== s.pid);
+          reindexSlotsIfSolo();
+          broadcastLobby();
+          renderLobbyRoom();
+        });
+        div.appendChild(rmBtn);
+      }
+      list.appendChild(div);
+    }
+    renderCountryGrid();
+  }
+
+  function reindexSlotsIfSolo() {
+    if (lobbyMode === 'solo') {
+      lobbySlots.forEach((s, idx) => { s.pid = idx; });
+    }
+  }
+
+  function broadcastLobby() {
+    if (lobbyMode === 'host') {
+      Net.broadcast({ type: 'lobby_sync', slots: lobbySlots, bossId: selectedBossId });
+    }
+  }
+
+  function broadcastGameState(sfxName = null) {
+    if (lobbyMode === 'host') {
+      Net.broadcast({ type: 'state_sync', state: gameState, sfx: sfxName });
+    }
+    if (sfxName && Sfx[sfxName]) Sfx[sfxName]();
+    renderGame();
+    scheduleCpuIfNeeded();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  // ==================== LOBBY FLOW ====================
+  function enterSoloMode() {
+    Sfx.click();
+    lobbyMode = 'solo';
+    myPid = 0;
+    const myName = $('input-player-name').value.trim() || 'プレイヤー1';
+    lobbySlots = [
+      { pid: 0, name: myName, countryId: 'poland', isCpu: false, connected: true },
+      { pid: 1, name: 'CPU日本', countryId: 'japan', isCpu: true, connected: true },
+      { pid: 2, name: 'CPUアメリカ', countryId: 'usa', isCpu: true, connected: true }
+    ];
+    $('lobby-entry').classList.add('hidden');
+    $('lobby-room').classList.remove('hidden');
+    $('room-invite-box').classList.add('hidden');
+    $('room-status-text').textContent = 'ソロ協力モード（CPUの人数は自由に変更できます）';
+    renderLobbyRoom();
+  }
+
+  async function enterHostMode() {
+    Sfx.click();
+    lobbyMode = 'host';
+    myPid = 0;
+    const myName = $('input-player-name').value.trim() || 'ホスト1P';
+    $('entry-status').textContent = 'ルームを作成中...';
+
+    const res = await Net.hostRoom();
+    lobbySlots = [
+      { pid: 0, name: myName, countryId: 'poland', isCpu: false, connected: true }
+    ];
+
+    $('lobby-entry').classList.add('hidden');
+    $('lobby-room').classList.remove('hidden');
+    $('room-invite-box').classList.remove('hidden');
+    $('display-room-code').textContent = res.roomCode;
+    $('room-status-text').textContent = `ルーム ${res.roomCode} で待機中！友達を招待するかCPUを追加してスタート！`;
+
+    // Generate QR Code
+    const qrBox = $('room-qr');
+    qrBox.innerHTML = '';
+    const shareUrl = getShareUrl(res.roomCode);
+    if (typeof window.QRCode !== 'undefined') {
+      try {
+        new window.QRCode(qrBox, { text: shareUrl, width: 120, height: 120 });
+      } catch (_) {}
+    }
+
+    renderLobbyRoom();
+  }
+
+  async function enterJoinMode() {
+    Sfx.click();
+    const code = $('input-room-code').value.trim();
+    if (!code) {
+      $('entry-status').textContent = '4桁のルーム番号を入力してください！';
+      return;
+    }
+    const myName = $('input-player-name').value.trim() || 'ゲスト';
+    $('entry-status').textContent = `ルーム ${code} に接続中...`;
+
+    try {
+      const res = await Net.joinRoom(code, myName);
+      lobbyMode = 'guest';
+      myPid = res.pid;
+      $('lobby-entry').classList.add('hidden');
+      $('lobby-room').classList.remove('hidden');
+      $('room-invite-box').classList.add('hidden');
+      $('room-status-text').textContent = `ルーム ${code} に参加しました（あなたは ${myPid + 1}P）！ホストの開始を待機中...`;
+      Net.sendToHost({ type: 'hello', name: myName });
+    } catch (err) {
+      $('entry-status').textContent = err.message || '接続に失敗しました';
+    }
+  }
+
+  function getShareUrl(code) {
+    const u = new URL(window.location.href);
+    u.searchParams.set('room', code);
+    return u.toString();
+  }
+
+  function addCpuSlot() {
+    if (lobbySlots.length >= 4) return;
+    Sfx.click();
+    const usedIds = new Set(lobbySlots.map(s => s.countryId));
+    const avail = D.COUNTRIES.find(c => !usedIds.has(c.id)) || D.COUNTRIES[lobbySlots.length % D.COUNTRIES.length];
+    let nextPid = 0;
+    while (lobbySlots.some(s => s.pid === nextPid)) nextPid++;
+    lobbySlots.push({
+      pid: nextPid,
+      name: `CPU${avail.name}`,
+      countryId: avail.id,
+      isCpu: true,
+      connected: true
+    });
+    lobbySlots.sort((a, b) => a.pid - b.pid);
+    broadcastLobby();
+    renderLobbyRoom();
+  }
+
+  function leaveRoom() {
+    Sfx.click();
+    clearTimers();
+    Net.cleanup();
+    gameState = null;
+    lobbyMode = null;
+    $('lobby-room').classList.add('hidden');
+    $('lobby-entry').classList.remove('hidden');
+    $('entry-status').textContent = '';
+    showScreen('lobby');
+  }
+
+  function startGameFromLobby() {
+    if (lobbyMode === 'guest') return;
+    Sfx.goodEvent();
+    const ordered = [...lobbySlots].sort((a, b) => a.pid - b.pid);
+    // Map slot pids cleanly to 0..N-1 and notify guests of their mapped pid if needed
+    const pidMap = {};
+    ordered.forEach((s, idx) => { pidMap[s.pid] = idx; });
+    myPid = pidMap[0] ?? 0;
+
+    gameState = L.createGameState(ordered, selectedBossId);
+    if (lobbyMode === 'host') {
+      Net.broadcast({ type: 'game_start', pidMap, state: gameState });
+    }
+    V.focusActivePlayer();
+    renderGame();
+    scheduleCpuIfNeeded();
+  }
+
+  // ==================== NETWORK HANDLERS ====================
+  Net.on('peerJoin', (pid, name) => {
+    if (lobbyMode !== 'host' || gameState) return;
+    const used = new Set(lobbySlots.map(s => s.countryId));
+    const avail = D.COUNTRIES.find(c => !used.has(c.id)) || D.COUNTRIES[pid % D.COUNTRIES.length];
+    // Replace a CPU if full, or add new slot
+    if (lobbySlots.length >= 4) {
+      const cpuIdx = lobbySlots.findIndex(s => s.isCpu);
+      if (cpuIdx !== -1) lobbySlots.splice(cpuIdx, 1);
+    }
+    lobbySlots = lobbySlots.filter(s => s.pid !== pid);
+    lobbySlots.push({ pid, name: name || `${pid + 1}P`, countryId: avail.id, isCpu: false, connected: true });
+    lobbySlots.sort((a, b) => a.pid - b.pid);
+    Sfx.coin();
+    broadcastLobby();
+    renderLobbyRoom();
+  });
+
+  Net.on('peerLeave', (pid) => {
+    if (lobbyMode !== 'host') return;
+    if (!gameState) {
+      lobbySlots = lobbySlots.filter(s => s.pid !== pid);
+      broadcastLobby();
+      renderLobbyRoom();
+    } else {
+      // Convert disconnected player into CPU so the match continues smoothly!
+      const p = gameState.players.find(pl => pl.pid === pid);
+      if (p) {
+        p.isCpu = true;
+        L.addLog(gameState, `🤖 ${p.name} の接続が切れたため、CPUが引き継ぎました！`);
+        broadcastGameState();
+      }
+    }
+  });
+
+  Net.on('message', (msg, fromPid) => {
+    if (!msg) return;
+
+    // Guest receives from Host
+    if (lobbyMode === 'guest') {
+      if (msg.type === 'lobby_sync') {
+        lobbySlots = msg.slots || [];
+        selectedBossId = msg.bossId || 'random';
+        renderLobbyRoom();
+      } else if (msg.type === 'game_start') {
+        if (msg.pidMap && typeof msg.pidMap[myPid] === 'number') {
+          myPid = msg.pidMap[myPid];
+        }
+        gameState = msg.state;
+        Sfx.goodEvent();
+        V.focusActivePlayer();
+        renderGame();
+      } else if (msg.type === 'state_sync') {
+        gameState = msg.state;
+        if (msg.sfx && Sfx[msg.sfx]) Sfx[msg.sfx]();
+        renderGame();
+      }
+      return;
+    }
+
+    // Host receives from Guest
+    if (lobbyMode === 'host') {
+      if (msg.type === 'hello') {
+        const slot = lobbySlots.find(s => s.pid === fromPid);
+        if (slot && msg.name) slot.name = msg.name;
+        broadcastLobby();
+        renderLobbyRoom();
+      } else if (msg.type === 'pick_country') {
+        const slot = lobbySlots.find(s => s.pid === fromPid);
+        if (slot) slot.countryId = msg.countryId;
+        broadcastLobby();
+        renderLobbyRoom();
+      } else if (msg.type === 'action') {
+        handlePlayerAction(msg.pid, msg.action, msg.payload);
+      }
+    }
+  });
+
+  Net.on('error', (errMsg) => {
+    alert(errMsg);
+    leaveRoom();
+  });
+
+  // ==================== AUTHORITATIVE ACTION DISPATCH ====================
+  function dispatchAction(action, payload = {}) {
+    if (!gameState) return;
+    if (lobbyMode === 'guest') {
+      Net.sendToHost({ type: 'action', pid: myPid, action, payload });
+    } else {
+      handlePlayerAction(myPid, action, payload);
+    }
+  }
+
+  function handlePlayerAction(pid, action, payload = {}) {
+    if (!gameState) return;
+    if (gameState.phase === 'board') {
+      if (gameState.activePid !== pid) return;
+
+      if (action === 'roll' && gameState.subPhase === 'roll') {
+        const res = L.rollDice(gameState);
+        if (!res) return;
+        if (res.waitingAtTown) {
+          broadcastGameState('town');
+          return;
+        }
+        if (res.skipped) {
+          broadcastGameState('badEvent');
+          return;
+        }
+        gameState.subPhase = 'moving';
+        V.focusActivePlayer();
+        broadcastGameState('diceRoll');
+        runStepLoop();
+        return;
+      }
+
+      if (action === 'branch' && gameState.subPhase === 'branch') {
+        L.chooseBranch(gameState, payload.choice);
+        broadcastGameState('click');
+        runStepLoop();
+        return;
+      }
+
+      if (action === 'close_event' && gameState.subPhase === 'event') {
+        const res = L.finishBoardTurn(gameState);
+        V.focusActivePlayer();
+        broadcastGameState(res.transitionedToBoss ? 'bossRoar' : 'click');
+        return;
+      }
+
+      if ((action === 'town_buy') && (gameState.subPhase === 'town' || gameState.subPhase === 'town_wait')) {
+        const res = L.townBuy(gameState, pid, payload.category, payload.itemId);
+        if (res.ok) broadcastGameState('buy');
+        return;
+      }
+
+      if ((action === 'town_oda') && (gameState.subPhase === 'town' || gameState.subPhase === 'town_wait')) {
+        const res = L.townOdaSend(gameState, pid, payload.toPid, payload.amount || 300);
+        if (res.ok) broadcastGameState('coin');
+        return;
+      }
+
+      if (action === 'town_wait_act' && gameState.subPhase === 'town_wait') {
+        const res = L.townWaitAction(gameState, pid, payload.waitAction);
+        if (res) {
+          const fin = L.finishBoardTurn(gameState);
+          V.focusActivePlayer();
+          broadcastGameState(fin.transitionedToBoss ? 'bossRoar' : 'goodEvent');
+        }
+        return;
+      }
+
+      if (action === 'town_done' && (gameState.subPhase === 'town' || gameState.subPhase === 'town_wait')) {
+        const fin = L.finishBoardTurn(gameState);
+        V.focusActivePlayer();
+        broadcastGameState(fin.transitionedToBoss ? 'bossRoar' : 'click');
+        return;
+      }
+    } else if (gameState.phase === 'battle') {
+      if (gameState.battle.actingPid !== pid) return;
+      if (action === 'battle_cmd') {
+        const res = L.performBattleAction(gameState, pid, payload.actionType, payload.skillId);
+        if (res && res.ok) {
+          broadcastGameState(res.sound || 'hit');
+        }
+      }
+    }
+  }
+
+  function clearTimers() {
+    if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
+    if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
+  }
+
+  function runStepLoop() {
+    if (stepTimer) clearTimeout(stepTimer);
+    stepTimer = setTimeout(() => {
+      if (!gameState || gameState.phase !== 'board' || gameState.subPhase !== 'moving') return;
+      const res = L.stepPlayerOnce(gameState);
+      if (res.status === 'moved') {
+        broadcastGameState('step');
+        runStepLoop();
+      } else if (res.status === 'branch') {
+        broadcastGameState('click');
+      } else {
+        // Arrived at tile or town!
+        const land = L.resolveLanding(gameState);
+        const sfx = land?.kind === 'town' ? 'town' : (land?.kind === 'bad' ? 'badEvent' : 'goodEvent');
+        broadcastGameState(sfx);
+      }
+    }, 340);
+  }
+
+  // ==================== CPU AUTOMATION (HOST ONLY) ====================
+  function scheduleCpuIfNeeded() {
+    if (lobbyMode === 'guest' || !gameState) return;
+    if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
+
+    if (gameState.phase === 'board') {
+      const p = gameState.players[gameState.activePid];
+      if (!p || !p.isCpu) return;
+
+      if (gameState.subPhase === 'roll') {
+        cpuTimer = setTimeout(() => handlePlayerAction(p.pid, 'roll'), 750);
+      } else if (gameState.subPhase === 'branch') {
+        cpuTimer = setTimeout(() => handlePlayerAction(p.pid, 'branch', { choice: Math.random() < 0.5 ? 0 : 1 }), 800);
+      } else if (gameState.subPhase === 'event') {
+        cpuTimer = setTimeout(() => handlePlayerAction(p.pid, 'close_event'), 1500);
+      } else if (gameState.subPhase === 'town') {
+        cpuTimer = setTimeout(() => {
+          L.cpuDoTown(gameState, p.pid);
+          handlePlayerAction(p.pid, 'town_done');
+        }, 1100);
+      } else if (gameState.subPhase === 'town_wait') {
+        cpuTimer = setTimeout(() => {
+          L.cpuDoTown(gameState, p.pid);
+          handlePlayerAction(p.pid, 'town_wait_act', { waitAction: Math.random() < 0.5 ? 'work' : 'train' });
+        }, 950);
+      }
+    } else if (gameState.phase === 'battle' && gameState.battle && !gameState.battle.winner) {
+      const p = gameState.players[gameState.battle.actingPid];
+      if (!p || !p.isCpu) return;
+      cpuTimer = setTimeout(() => {
+        const cmd = L.cpuChooseBattleAction(gameState, p.pid);
+        handlePlayerAction(p.pid, 'battle_cmd', cmd);
+      }, 950);
+    }
+  }
+
+  // ==================== RENDERING UI ====================
+  function renderGame() {
+    if (!gameState) return;
+    if (gameState.phase === 'board') {
+      if (lastRenderedScreen !== 'board') showScreen('board');
+      renderBoardUI();
+    } else if (gameState.phase === 'battle') {
+      if (lastRenderedScreen !== 'battle') showScreen('battle');
+      $('modal-overlay').classList.add('hidden');
+      renderBattleUI();
+    } else if (gameState.phase === 'result') {
+      if (lastRenderedScreen !== 'result') showScreen('result');
+      $('modal-overlay').classList.add('hidden');
+      renderResultUI();
+    }
+  }
+
+  function renderBoardUI() {
+    const st = gameState;
+    const stageNames = ['目標①：ウィーン市場', '目標②：トキオ都市', '目標③：国連ベース', '💀 最終決戦！'];
+    $('hud-turn').textContent = `Round ${st.turn}`;
+    $('hud-stage').textContent = stageNames[st.checkpointStage] || stageNames[3];
+    $('hud-unite-fill').style.width = `${st.uniteGauge}%`;
+    $('hud-unite-pct').textContent = `${st.uniteGauge}%`;
+
+    // Players Sidebar
+    const panel = $('players-panel');
+    panel.innerHTML = '';
+    for (const p of st.players) {
+      const c = D.getCountry(p.countryId);
+      const stats = L.computeStats(p);
+      const card = document.createElement('div');
+      card.className = 'p-card' + (p.pid === st.activePid ? ' active' : '');
+      const compNames = p.companions.map(id => D.getCompanion(id)?.name).filter(Boolean);
+      const synTags = stats.synergies.map(s => `<span class="mini-tag syn">${s.icon}${s.name}</span>`).join('');
+      const waitTag = p.waitingAtTown !== null ? `<span class="mini-tag wait">🏘️ 町で合流待ち</span>` : '';
+      card.innerHTML = `
+        <div class="p-card-top">
+          <span>${c.flag} ${p.pid + 1}P ${escapeHtml(p.name)}${p.pid === myPid ? ' (自分)' : ''}</span>
+          <span class="p-gold">💰 ${p.gold}G</span>
+        </div>
+        <div class="p-stats-row">
+          <span>❤️ ${p.hp}/${stats.maxHp}</span>
+          <span>💧 ${p.mp}/${stats.maxMp}</span>
+          <span>⚔️ ${stats.atk}</span>
+          <span>🛡️ ${stats.def}</span>
+        </div>
+        <div class="p-tags-row">
+          ${waitTag}
+          <span class="mini-tag">🚶仲間 ${p.companions.length}/${L.MAX_COMPANIONS}${compNames.length ? ': ' + compNames.join('・') : ''}</span>
+          ${synTags}
+        </div>
+      `;
+      panel.appendChild(card);
+    }
+
+    // Logs
+    const logEl = $('board-log');
+    logEl.innerHTML = st.logs.map(l => `<div class="log-item">${escapeHtml(l)}</div>`).join('');
+
+    // Turn Banner & Dice Action
+    const active = st.players[st.activePid];
+    const isMyTurn = active && active.pid === myPid && !active.isCpu;
+    const ac = D.getCountry(active.countryId);
+    $('turn-banner-text').textContent = `${ac.flag} ${active.name} のターン${st.lastDice ? `（🎲 ${st.lastDice}）` : ''}`;
+
+    const actArea = $('turn-action-area');
+    actArea.innerHTML = '';
+    if (st.subPhase === 'roll') {
+      if (isMyTurn) {
+        const btn = document.createElement('button');
+        btn.className = 'btn gold';
+        btn.textContent = active.waitingAtTown !== null ? '🏘️ 町で待機行動する' : '🎲 サイコロを振る！';
+        btn.addEventListener('click', () => dispatchAction('roll'));
+        actArea.appendChild(btn);
+      } else {
+        actArea.innerHTML = `<span style="color:#cbd5e1;font-weight:800;">${active.isCpu ? '🤖 CPU思考中...' : '相手の操作を待機中...'}</span>`;
+      }
+    } else if (st.subPhase === 'moving') {
+      actArea.innerHTML = `<span style="color:#fde047;font-weight:900;">🚶 徒歩で行進中...（残り ${st.pendingSteps} マス）</span>`;
+    }
+
+    // Modals (Branch / Event / Town)
+    renderBoardModal(isMyTurn);
+  }
+
+  function renderBoardModal(isMyTurn) {
+    const st = gameState;
+    const overlay = $('modal-overlay');
+    const card = $('modal-card');
+
+    if (st.subPhase === 'branch') {
+      const active = st.players[st.activePid];
+      const node = D.getNode(active.nodeId);
+      card.className = 'modal-card';
+      card.innerHTML = `
+        <div class="modal-title">🔀 ルート分岐！どちらの道へ進む？</div>
+        <p class="modal-body">${escapeHtml(active.name)} は分岐点に到着した！残り ${st.pendingSteps} マス進みます。</p>
+        <div class="modal-actions" style="justify-content:stretch;flex-direction:column;">
+          <button class="btn primary" id="btn-branch-0" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(node.branchLabels?.[0] || '上のルート')}</button>
+          <button class="btn accent" id="btn-branch-1" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(node.branchLabels?.[1] || '下のルート')}</button>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+      if (isMyTurn) {
+        $('btn-branch-0').onclick = () => dispatchAction('branch', { choice: 0 });
+        $('btn-branch-1').onclick = () => dispatchAction('branch', { choice: 1 });
+      }
+      return;
+    }
+
+    if (st.subPhase === 'event' && st.modal) {
+      const m = st.modal;
+      card.className = `modal-card ${m.kind || ''}`;
+      const effHtml = (m.effects || []).map(e => `<div>• ${escapeHtml(e)}</div>`).join('');
+      card.innerHTML = `
+        <div class="modal-title">${escapeHtml(m.title)}</div>
+        <p class="modal-body">${escapeHtml(m.body)}</p>
+        <div class="modal-effects">${effHtml}</div>
+        <div class="modal-actions">
+          <button class="btn primary" id="btn-event-ok" ${isMyTurn ? '' : 'disabled'}>
+            ${isMyTurn ? 'OK（次の人へ）' : `${escapeHtml(st.players[st.activePid].name)} の確認待ち...`}
+          </button>
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+      if (isMyTurn) {
+        $('btn-event-ok').onclick = () => dispatchAction('close_event');
+      }
+      return;
+    }
+
+    if ((st.subPhase === 'town' || st.subPhase === 'town_wait') && st.townShop) {
+      renderTownModal(isMyTurn);
+      overlay.classList.remove('hidden');
+      return;
+    }
+
+    overlay.classList.add('hidden');
+  }
+
+  function renderTownModal(isMyTurn) {
+    const st = gameState;
+    const p = st.players[st.activePid];
+    const node = D.getNode(p.nodeId);
+    const shop = st.townShop;
+    const isWait = st.subPhase === 'town_wait';
+    const card = $('modal-card');
+    card.className = 'modal-card';
+
+    let waitBar = '';
+    if (isWait) {
+      waitBar = `
+        <div class="modal-effects" style="background:#eff6ff;border-color:#93c5fd;">
+          <div>⏳ 他の仲間がチェックポイントに到着するのを待っています！</div>
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+            <button class="btn sm gold" id="btn-wait-work" ${isMyTurn ? '' : 'disabled'}>💼 アルバイト (+380G〜)</button>
+            <button class="btn sm good" id="btn-wait-train" ${isMyTurn ? '' : 'disabled'}>💪 特訓 (ATK/DEF+2, HP+10)</button>
+          </div>
+        </div>
+      `;
+    }
+
+    card.innerHTML = `
+      <div class="modal-title">🏘️ ${escapeHtml((node.label || '町').replace('\n', ' '))} — 💰 ${p.gold}G</div>
+      <p class="modal-body">${escapeHtml(p.name)} のお買い物＆準備タイム！全員がこの町に揃うと次のエリアへ進めます。</p>
+      ${waitBar}
+      <div class="shop-tabs">
+        <button class="shop-tab ${currentShopTab === 'companion' ? 'active' : ''}" data-tab="companion">🤝 仲間 (${p.companions.length}/${L.MAX_COMPANIONS})</button>
+        <button class="shop-tab ${currentShopTab === 'equipment' ? 'active' : ''}" data-tab="equipment">🛡️ 装備</button>
+        <button class="shop-tab ${currentShopTab === 'skill' ? 'active' : ''}" data-tab="skill">📘 スキル</button>
+        <button class="shop-tab ${currentShopTab === 'oda' ? 'active' : ''}" data-tab="oda">💝 ODA支援</button>
+      </div>
+      <div id="shop-items-grid" class="shop-grid"></div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btn-town-done" ${isMyTurn ? '' : 'disabled'}>
+          ${isMyTurn ? (isWait ? '何もしないでターン終了' : '✅ 準備完了（次の人へ）') : `${escapeHtml(p.name)} が買い物中...`}
+        </button>
+      </div>
+    `;
+
+    card.querySelectorAll('.shop-tab').forEach(btn => {
+      btn.onclick = () => {
+        currentShopTab = btn.dataset.tab;
+        renderTownModal(isMyTurn);
+      };
+    });
+
+    if (isMyTurn) {
+      $('btn-town-done').onclick = () => dispatchAction('town_done');
+      if (isWait) {
+        $('btn-wait-work').onclick = () => dispatchAction('town_wait_act', { waitAction: 'work' });
+        $('btn-wait-train').onclick = () => dispatchAction('town_wait_act', { waitAction: 'train' });
+      }
+    }
+
+    const grid = $('shop-items-grid');
+    if (currentShopTab === 'companion') {
+      for (const cid of shop.companions) {
+        const comp = D.getCompanion(cid);
+        if (!comp) continue;
+        const owned = p.companions.includes(cid);
+        const price = L.getItemPrice(p, comp.cost);
+        const canBuy = isMyTurn && !owned && p.companions.length < L.MAX_COMPANIONS && p.gold >= price;
+
+        const el = document.createElement('div');
+        el.className = 'shop-item';
+        const cv = document.createElement('canvas');
+        cv.width = 64; cv.height = 64;
+        R.renderBallToCanvas(cv, comp.ballId, 'happy', 0);
+
+        el.innerHTML = `
+          <div class="shop-item-head"><span>${escapeHtml(comp.name)}</span></div>
+          <div class="shop-item-desc">HP+${comp.hp} ATK+${comp.atk} DEF+${comp.def} MP+${comp.mp}<br>${escapeHtml(comp.desc)}</div>
+          <div class="shop-item-foot">
+            <span class="price-tag">${owned ? '加入済' : price + 'G'}</span>
+            <button class="btn xs good" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : '雇う'}</button>
+          </div>
+        `;
+        el.querySelector('.shop-item-head').prepend(cv);
+        el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'companion', itemId: cid });
+        grid.appendChild(el);
+      }
+    } else if (currentShopTab === 'equipment') {
+      for (const eid of shop.equipment) {
+        const eq = D.getEquip(eid);
+        if (!eq) continue;
+        const owned = p.equip[eq.slot] === eid;
+        const price = L.getItemPrice(p, eq.cost);
+        const canBuy = isMyTurn && !owned && p.gold >= price;
+        const el = document.createElement('div');
+        el.className = 'shop-item';
+        el.innerHTML = `
+          <div class="shop-item-head">${eq.icon} ${escapeHtml(eq.name)}</div>
+          <div class="shop-item-desc">ATK+${eq.atk} DEF+${eq.def} HP+${eq.hp} MP+${eq.mp}<br>${escapeHtml(eq.desc)}</div>
+          <div class="shop-item-foot">
+            <span class="price-tag">${owned ? '装備中' : price + 'G'}</span>
+            <button class="btn xs primary" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : '購入'}</button>
+          </div>
+        `;
+        el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'equipment', itemId: eid });
+        grid.appendChild(el);
+      }
+    } else if (currentShopTab === 'skill') {
+      for (const sid of shop.skills) {
+        const sk = D.getSkill(sid);
+        if (!sk) continue;
+        const owned = p.skills.includes(sid);
+        const price = L.getItemPrice(p, sk.cost);
+        const canBuy = isMyTurn && !owned && p.gold >= price;
+        const el = document.createElement('div');
+        el.className = 'shop-item';
+        el.innerHTML = `
+          <div class="shop-item-head">${sk.icon} ${escapeHtml(sk.name)}</div>
+          <div class="shop-item-desc">消費MP:${sk.mpCost}<br>${escapeHtml(sk.desc)}</div>
+          <div class="shop-item-foot">
+            <span class="price-tag">${owned ? '習得済' : price + 'G'}</span>
+            <button class="btn xs accent" ${canBuy ? '' : 'disabled'}>${owned ? '✓' : '習得'}</button>
+          </div>
+        `;
+        el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'skill', itemId: sid });
+        grid.appendChild(el);
+      }
+    } else if (currentShopTab === 'oda') {
+      const others = st.players.filter(pl => pl.pid !== p.pid);
+      if (!others.length) {
+        grid.innerHTML = '<div class="shop-item-desc">他のプレイヤーがいません。</div>';
+      }
+      for (const target of others) {
+        const tc = D.getCountry(target.countryId);
+        const el = document.createElement('div');
+        el.className = 'shop-item';
+        const canSend = isMyTurn && p.gold >= 300;
+        el.innerHTML = `
+          <div class="shop-item-head">${tc.flag} ${escapeHtml(target.name)}</div>
+          <div class="shop-item-desc">所持金: ${target.gold}G<br>300Gを支援すると全員の連帯ゲージ+8%！</div>
+          <div class="shop-item-foot">
+            <span class="price-tag">300G</span>
+            <button class="btn xs gold" ${canSend ? '' : 'disabled'}>💝 送金する</button>
+          </div>
+        `;
+        el.querySelector('button').onclick = () => dispatchAction('town_oda', { toPid: target.pid, amount: 300 });
+        grid.appendChild(el);
+      }
+    }
+  }
+
+  // ==================== BATTLE UI ====================
+  function renderBattleUI() {
+    const st = gameState;
+    const b = st.battle;
+    if (!b) return;
+
+    $('battle-boss-name').textContent = `💀 ${b.bossName}（Round ${b.round}）`;
+    $('battle-boss-hp-text').textContent = `${b.bossHp} / ${b.bossMaxHp}`;
+    $('battle-boss-hp-fill').style.width = `${Math.max(0, (b.bossHp / b.bossMaxHp) * 100)}%`;
+
+    const tags = [];
+    if (b.bossDebuffAtk > 0) tags.push(`⬇️攻撃DOWN(${b.bossDebuffAtk}T)`);
+    if (b.bossDebuffDef > 0) tags.push(`⬇️防御DOWN(${b.bossDebuffDef}T)`);
+    if (b.bossShieldTurns > 0) tags.push(`🛡️バリア(${b.bossShieldTurns}T)`);
+    $('battle-boss-status').textContent = tags.join('  ');
+
+    $('battle-unite-fill').style.width = `${st.uniteGauge}%`;
+    $('battle-unite-pct').textContent = `${st.uniteGauge}%`;
+
+    // Party cards
+    const pCards = $('battle-party-cards');
+    pCards.innerHTML = '';
+    for (const p of st.players) {
+      const c = D.getCountry(p.countryId);
+      const stats = L.computeStats(p);
+      const div = document.createElement('div');
+      div.className = 'bp-card' + (b.actingPid === p.pid ? ' acting' : '') + (p.hp <= 0 ? ' dead' : '');
+      div.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-weight:900;font-size:0.86rem;">
+          <span>${c.flag} ${escapeHtml(p.name)}</span>
+          <span>🚶×${p.companions.length}</span>
+        </div>
+        <div style="font-size:0.76rem;color:#86efac;">HP ${p.hp}/${stats.maxHp}</div>
+        <div class="bp-bar"><div class="bp-bar-hp" style="width:${(p.hp / stats.maxHp) * 100}%"></div></div>
+        <div style="font-size:0.76rem;color:#7dd3fc;margin-top:2px;">MP ${p.mp}/${stats.maxMp}</div>
+        <div class="bp-bar"><div class="bp-bar-mp" style="width:${(p.mp / stats.maxMp) * 100}%"></div></div>
+      `;
+      pCards.appendChild(div);
+    }
+
+    // Battle Log
+    $('battle-log').innerHTML = b.logs.map(l => `<div class="log-item">${escapeHtml(l)}</div>`).join('');
+
+    // Command Box
+    const cmdBox = $('battle-command-box');
+    const acting = st.players[b.actingPid];
+    const isMyCmd = acting && acting.pid === myPid && !acting.isCpu && !b.winner;
+    if (!isMyCmd) {
+      cmdBox.innerHTML = `<div style="font-weight:900;color:#fde047;">⏳ ${escapeHtml(acting?.name || '')} の行動を待っています...</div>`;
+      return;
+    }
+
+    const stats = L.computeStats(acting);
+    cmdBox.innerHTML = `
+      <div style="font-weight:900;color:#fde047;">⚔️ ${escapeHtml(acting.name)} のターン！コマンドを選択：</div>
+      <div class="cmd-buttons" id="battle-cmd-btns"></div>
+    `;
+    const btnWrap = $('battle-cmd-btns');
+
+    const addCmdBtn = (label, cls, disabled, onClick, title = '') => {
+      const btn = document.createElement('button');
+      btn.className = 'btn sm ' + cls;
+      btn.textContent = label;
+      btn.disabled = disabled;
+      if (title) btn.title = title;
+      btn.onclick = onClick;
+      btnWrap.appendChild(btn);
+    };
+
+    addCmdBtn('⚔️ 通常攻撃', 'danger', false, () => dispatchAction('battle_cmd', { actionType: 'attack' }));
+    addCmdBtn('🛡️ 防御 (MP+8)', 'secondary', false, () => dispatchAction('battle_cmd', { actionType: 'guard' }));
+
+    if (st.uniteGauge >= 100) {
+      addCmdBtn('🌟 全員合体技！ユニオンビーム', 'gold', false, () => dispatchAction('battle_cmd', { actionType: 'unite' }));
+    }
+
+    for (const sid of acting.skills) {
+      const sk = D.getSkill(sid);
+      if (!sk) continue;
+      const mpCost = Math.max(2, sk.mpCost - stats.mpDiscount);
+      addCmdBtn(
+        `${sk.icon} ${sk.name} (MP${mpCost})`,
+        sk.type.includes('heal') ? 'good' : (sk.type.includes('buff') ? 'primary' : 'accent'),
+        acting.mp < mpCost,
+        () => dispatchAction('battle_cmd', { actionType: 'skill', skillId: sid }),
+        sk.desc
+      );
+    }
+  }
+
+  // ==================== RESULT & AWARDS UI ====================
+  function renderResultUI() {
+    const aw = gameState?.awards;
+    if (!aw) return;
+    const banner = $('result-banner');
+    banner.textContent = aw.victory
+      ? `🎉 ラスボス【${aw.bossName}】撃破！全員協力クリア！！`
+      : `💔 【${aw.bossName}】に敗北…またリベンジしよう！`;
+    banner.classList.toggle('defeat', !aw.victory);
+
+    $('result-summary').textContent = `総ラウンド数：${aw.turns} ／ 最終決戦：${aw.battleRounds}ターン`;
+
+    const grid = $('awards-grid');
+    grid.innerHTML = '';
+    for (const t of aw.titles) {
+      const c = D.getCountry(t.countryId);
+      const card = document.createElement('div');
+      card.className = 'award-card';
+      const cv = document.createElement('canvas');
+      cv.width = 96; cv.height = 96;
+      R.renderBallToCanvas(cv, c.ballId, aw.victory ? 'happy' : 'hurt', 0);
+      card.innerHTML = `
+        <div class="award-title">${t.icon} ${escapeHtml(t.title)}</div>
+        <div class="award-player">${c.flag} ${escapeHtml(t.player)}</div>
+        <div class="award-val">${escapeHtml(t.value)}</div>
+      `;
+      card.prepend(cv);
+      grid.appendChild(card);
+    }
+  }
+
+  // ==================== WIRE UP EVENTS ====================
+  function bindEvents() {
+    $('btn-mode-solo').onclick = enterSoloMode;
+    $('btn-mode-host').onclick = enterHostMode;
+    $('btn-mode-join').onclick = enterJoinMode;
+    $('btn-add-cpu').onclick = addCpuSlot;
+    $('btn-leave-room').onclick = leaveRoom;
+    $('btn-start-game').onclick = startGameFromLobby;
+    $('btn-back-lobby').onclick = leaveRoom;
+
+    $('select-boss').onchange = (e) => {
+      selectedBossId = e.target.value;
+      broadcastLobby();
+    };
+
+    $('btn-copy-link').onclick = () => {
+      const url = getShareUrl(Net.getRoomCode());
+      navigator.clipboard?.writeText(url).then(() => {
+        $('btn-copy-link').textContent = '✅ コピーしました！';
+        setTimeout(() => { $('btn-copy-link').textContent = '🔗 招待URLをコピー'; }, 1800);
+      }).catch(() => {});
+    };
+
+    $('btn-cam-focus').onclick = () => { Sfx.click(); V.focusActivePlayer(); };
+    $('btn-cam-overview').onclick = () => {
+      Sfx.click();
+      const ov = V.toggleOverview();
+      $('btn-cam-overview').textContent = ov ? '🔍 通常表示' : '🗺️ 全体図';
+    };
+    $('btn-mute').onclick = () => {
+      const m = Sfx.toggleMute();
+      $('btn-mute').textContent = m ? '🔇' : '🔊';
+    };
+
+    // Auto-fill room code from URL query (?room=1234)
+    const params = new URLSearchParams(window.location.search);
+    const qRoom = params.get('room');
+    if (qRoom) {
+      $('input-room-code').value = qRoom;
+      $('entry-status').textContent = `招待ルーム ${qRoom} が入力されています！「参加」ボタンを押してください。`;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    initHeroBalls();
+    bindEvents();
+    V.init($('board-canvas'), $('battle-canvas'), () => gameState);
+  });
+})();

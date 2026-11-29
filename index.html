@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ポーランドボール 人生ゲーム — 協力すごろくRPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ==================== SCREEN 1: TITLE & LOBBY ==================== -->
+  <div id="screen-lobby" class="screen active">
+    <div class="lobby-shell">
+      <header class="hero-header">
+        <div class="hero-balls" id="hero-balls"></div>
+        <div class="hero-title-wrap">
+          <span class="hero-badge">最大4人 オンライン協力すごろくRPG</span>
+          <h1>🌍 ポーランドボール 人生ゲーム</h1>
+          <p class="hero-sub">サイコロを振って徒歩で行進！仲間・装備・スキルを集め、最後に待つラスボスを全員で協力して倒せ！</p>
+        </div>
+      </header>
+
+      <!-- Mode Selector (before entering a room) -->
+      <section id="lobby-entry" class="card-panel">
+        <div class="name-row">
+          <label for="input-player-name">あなたのプレイヤー名</label>
+          <input id="input-player-name" type="text" maxlength="12" placeholder="例：ポーランド太郎" value="プレイヤー1" />
+        </div>
+
+        <div class="mode-grid">
+          <button id="btn-mode-solo" class="mode-btn primary">
+            <span class="mode-ico">🎮</span>
+            <strong>1人で遊ぶ（＋CPU協力）</strong>
+            <small>すぐに始めてCPUと一緒に冒険＆テストプレイ</small>
+          </button>
+          <button id="btn-mode-host" class="mode-btn accent">
+            <span class="mode-ico">🌐</span>
+            <strong>オンライン部屋を作る</strong>
+            <small>ルーム番号・QRコードで最大4人の友達を招待</small>
+          </button>
+          <div class="mode-btn join-box">
+            <span class="mode-ico">🔑</span>
+            <strong>友達の部屋に参加</strong>
+            <div class="join-input-row">
+              <input id="input-room-code" type="text" inputmode="numeric" maxlength="6" placeholder="4桁コード" />
+              <button id="btn-mode-join" class="btn sm primary">参加</button>
+            </div>
+          </div>
+        </div>
+        <p id="entry-status" class="status-msg"></p>
+      </section>
+
+      <!-- Room Setup (after creating/joining a room or solo) -->
+      <section id="lobby-room" class="hidden">
+        <div class="room-top-bar card-panel">
+          <div id="room-invite-box" class="room-invite-box hidden">
+            <div>
+              <div class="room-code-label">ルーム番号</div>
+              <div id="display-room-code" class="room-code-big">----</div>
+              <div class="room-share-actions">
+                <button id="btn-copy-link" class="btn sm secondary">🔗 招待URLをコピー</button>
+              </div>
+            </div>
+            <div id="room-qr" class="room-qr"></div>
+          </div>
+          <div class="room-meta">
+            <div id="room-status-text" class="room-status-text">メンバー準備中...</div>
+            <div class="boss-select-wrap" id="boss-select-wrap">
+              <label for="select-boss">💀 ラスボス選択：</label>
+              <select id="select-boss">
+                <option value="random">🎲 ランダム（お楽しみ）</option>
+                <option value="boss_omega_reich">🟥 オメガ・ライヒタングル</option>
+                <option value="boss_alien_king">👽 エイリアン・エンペラー</option>
+                <option value="boss_ohio_king">👹 オハイオ大王</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="room-main-grid">
+          <!-- Player Slots -->
+          <div class="card-panel">
+            <div class="panel-head">
+              <h3>👥 参加メンバー（最大4人）</h3>
+              <button id="btn-add-cpu" class="btn sm secondary">+ 🤖 CPU追加</button>
+            </div>
+            <div id="lobby-slots" class="slots-list"></div>
+          </div>
+
+          <!-- Country Picker -->
+          <div class="card-panel">
+            <h3>🏳️ 担当する国を選択</h3>
+            <div id="country-grid" class="country-grid"></div>
+          </div>
+        </div>
+
+        <div class="room-footer">
+          <button id="btn-leave-room" class="btn ghost">← タイトルへ戻る</button>
+          <button id="btn-start-game" class="btn lg primary">🚀 冒険をスタートする！</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: BOARD GAME ==================== -->
+  <div id="screen-board" class="screen">
+    <header class="hud-top">
+      <div class="hud-left">
+        <span id="hud-turn" class="hud-pill">Round 1</span>
+        <span id="hud-stage" class="hud-pill stage">目標：ウィーン市場</span>
+      </div>
+      <div class="hud-unite">
+        <span class="unite-label">🌟 連帯ゲージ</span>
+        <div class="unite-bar-track">
+          <div id="hud-unite-fill" class="unite-bar-fill" style="width: 20%;"></div>
+        </div>
+        <span id="hud-unite-pct" class="unite-pct">20%</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-cam-focus" class="btn xs secondary">🎯 追従</button>
+        <button id="btn-cam-overview" class="btn xs secondary">🗺️ 全体図</button>
+        <button id="btn-mute" class="btn xs ghost">🔊</button>
+      </div>
+    </header>
+
+    <div class="board-layout">
+      <div class="board-canvas-wrap">
+        <canvas id="board-canvas"></canvas>
+        <!-- Floating Dice / Action Banner -->
+        <div id="board-turn-banner" class="turn-banner">
+          <div id="turn-banner-text" class="turn-banner-text">1P のターン！</div>
+          <div id="turn-action-area" class="turn-action-area"></div>
+        </div>
+      </div>
+
+      <aside class="board-sidebar">
+        <div id="players-panel" class="players-panel"></div>
+        <div class="log-panel">
+          <div class="log-title">📜 旅のきろく</div>
+          <div id="board-log" class="log-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: FINAL BOSS BATTLE ==================== -->
+  <div id="screen-battle" class="screen">
+    <header class="battle-top">
+      <div class="boss-hp-box">
+        <div class="boss-name-row">
+          <span id="battle-boss-name" class="boss-title">💀 ラスボス</span>
+          <span id="battle-boss-hp-text" class="boss-hp-text">1000 / 1000</span>
+        </div>
+        <div class="boss-hp-track">
+          <div id="battle-boss-hp-fill" class="boss-hp-fill" style="width: 100%;"></div>
+        </div>
+        <div id="battle-boss-status" class="boss-status-tags"></div>
+      </div>
+      <div class="battle-unite-box">
+        <div class="unite-label">🌟 全員連帯ゲージ</div>
+        <div class="unite-bar-track lg">
+          <div id="battle-unite-fill" class="unite-bar-fill" style="width: 50%;"></div>
+        </div>
+        <span id="battle-unite-pct" class="unite-pct">50%</span>
+      </div>
+    </header>
+
+    <div class="battle-stage-wrap">
+      <canvas id="battle-canvas"></canvas>
+    </div>
+
+    <div class="battle-bottom">
+      <div id="battle-party-cards" class="battle-party-cards"></div>
+      <div class="battle-cmd-and-log">
+        <div id="battle-command-box" class="battle-command-box"></div>
+        <div class="battle-log-box">
+          <div class="log-title">⚔️ バトルログ</div>
+          <div id="battle-log" class="log-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 4: RESULT & AWARDS ==================== -->
+  <div id="screen-result" class="screen">
+    <div class="result-shell card-panel">
+      <div id="result-banner" class="result-banner">🎉 ラスボス撃破！クリアおめでとう！！</div>
+      <p id="result-summary" class="result-summary"></p>
+      <h3 class="awards-heading">🏆 ポーランドボール人生ゲーム 表彰式</h3>
+      <div id="awards-grid" class="awards-grid"></div>
+      <div class="result-actions">
+        <button id="btn-back-lobby" class="btn lg primary">🏠 ロビーに戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHARED MODALS ==================== -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div id="modal-card" class="modal-card"></div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="lib/peerjs.min.js"></script>
+  <script src="lib/qrcode.min.js"></script>
+  <script src="js/polandballRenderer.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/gameLogic.js"></script>
+  <script src="js/boardView.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

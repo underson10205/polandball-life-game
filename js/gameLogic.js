@@ -1,0 +1,1132 @@
+// Core Game Logic & State Management for Polandball Life Game
+window.PBLifeLogic = (() => {
+  const D = window.PBLifeData;
+  const MAX_COMPANIONS = 5;
+
+  function randInt(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function createPlayer(pid, name, countryId, isCpu = false) {
+    const c = D.getCountry(countryId);
+    const p = {
+      pid,
+      name: name || c.name,
+      countryId: c.id,
+      isCpu,
+      nodeId: 0,
+      trail: [0],
+      gold: c.gold,
+      baseHp: c.maxHp,
+      baseMp: c.maxMp,
+      baseAtk: c.atk,
+      baseDef: c.def,
+      hp: c.maxHp,
+      mp: c.maxMp,
+      companions: [],
+      equip: { weapon: null, armor: null, accessory: null },
+      skills: [c.startSkill],
+      skipTurns: 0,
+      waitingAtTown: null,
+      buffs: { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false },
+      stats: {
+        totalGoldEarned: c.gold,
+        totalDamageDealt: 0,
+        totalHealingDone: 0,
+        badEventsHit: 0,
+        odaSent: 0
+      }
+    };
+    const st = computeStats(p);
+    p.hp = st.maxHp;
+    p.mp = st.maxMp;
+    return p;
+  }
+
+  function getActiveSynergies(player) {
+    const c = D.getCountry(player.countryId);
+    const counts = {};
+    const addReg = (reg) => { counts[reg] = (counts[reg] || 0) + 1; };
+    addReg(c.region);
+    for (const cid of player.companions) {
+      const comp = D.getCompanion(cid);
+      if (comp) addReg(comp.region);
+    }
+    const uniqueRegions = Object.keys(counts).length;
+    return D.SYNERGIES.filter(syn => {
+      if (syn.reqUniqueRegions) return uniqueRegions >= syn.reqUniqueRegions;
+      return (counts[syn.reqRegion] || 0) >= syn.reqCount;
+    });
+  }
+
+  function computeStats(player) {
+    const c = D.getCountry(player.countryId);
+    let maxHp = player.baseHp;
+    let maxMp = player.baseMp;
+    let atk = player.baseAtk;
+    let def = player.baseDef;
+    let crit = 0.08;
+    let shopDiscount = 0;
+    let goldBonus = 0;
+    let badReduce = 0;
+    let skillMult = 1.0;
+    let healMult = 1.0;
+    let mpDiscount = 0;
+    let uniteBonus = 0;
+
+    // Country passives
+    if (c.passiveId === 'usa_firepower') crit += 0.15;
+    if (c.passiveId === 'germany_wörk') goldBonus += 0.30;
+    if (c.passiveId === 'uk_tea') { shopDiscount += 0.15; healMult += 0.25; }
+    if (c.passiveId === 'poland_grit') badReduce += 0.35;
+    if (c.passiveId === 'sweden_design') mpDiscount += 2;
+
+    // Equipment
+    const equipMult = c.passiveId === 'japan_craft' ? 1.25 : 1.0;
+    for (const slot of ['weapon', 'armor', 'accessory']) {
+      const eid = player.equip[slot];
+      if (!eid) continue;
+      const eq = D.getEquip(eid);
+      if (!eq) continue;
+      maxHp += Math.round((eq.hp || 0) * equipMult);
+      maxMp += Math.round((eq.mp || 0) * equipMult);
+      atk += Math.round((eq.atk || 0) * equipMult);
+      def += Math.round((eq.def || 0) * equipMult);
+      crit += (eq.crit || 0);
+    }
+
+    // Companions
+    const compMult = c.passiveId === 'france_charm' ? 1.25 : 1.0;
+    for (const cid of player.companions) {
+      const comp = D.getCompanion(cid);
+      if (!comp) continue;
+      maxHp += Math.round(comp.hp * compMult);
+      atk += Math.round(comp.atk * compMult);
+      def += comp.def;
+      maxMp += comp.mp;
+    }
+
+    // Synergies
+    const synergies = getActiveSynergies(player);
+    let allPct = 0;
+    for (const syn of synergies) {
+      const b = syn.bonuses;
+      if (b.hp) maxHp += b.hp;
+      if (b.mp) maxMp += b.mp;
+      if (b.atk) atk += b.atk;
+      if (b.def) def += b.def;
+      if (b.crit) crit += b.crit;
+      if (b.shopDiscount) shopDiscount += b.shopDiscount;
+      if (b.goldBonus) goldBonus += b.goldBonus;
+      if (b.badReduce) badReduce += b.badReduce;
+      if (b.skillMult) skillMult += b.skillMult;
+      if (b.allPct) allPct += b.allPct;
+      if (b.uniteBonus) uniteBonus += b.uniteBonus;
+    }
+
+    if (allPct > 0) {
+      maxHp = Math.round(maxHp * (1 + allPct));
+      maxMp = Math.round(maxMp * (1 + allPct));
+      atk = Math.round(atk * (1 + allPct));
+      def = Math.round(def * (1 + allPct));
+    }
+
+    // Battle buffs
+    if (player.buffs && player.buffs.atkTurns > 0) {
+      atk = Math.round(atk * (1 + player.buffs.atkPct));
+    }
+    if (player.buffs && player.buffs.defTurns > 0) {
+      def = Math.round(def * (1 + player.buffs.defPct));
+    }
+
+    return {
+      maxHp,
+      maxMp,
+      atk,
+      def,
+      crit: Math.min(0.75, crit),
+      shopDiscount: Math.min(0.4, shopDiscount),
+      goldBonus,
+      badReduce: Math.min(0.7, badReduce),
+      skillMult,
+      healMult,
+      mpDiscount,
+      uniteBonus,
+      synergies
+    };
+  }
+
+  function createGameState(playerConfigs, bossId = 'random') {
+    const players = playerConfigs.map((cfg, idx) =>
+      createPlayer(idx, cfg.name, cfg.countryId, !!cfg.isCpu)
+    );
+    const chosenBoss = bossId === 'random'
+      ? pick(D.BOSSES).id
+      : (D.getBoss(bossId)?.id || D.BOSSES[0].id);
+
+    return {
+      phase: 'board', // 'board' | 'battle' | 'result'
+      turn: 1,
+      activePid: 0,
+      subPhase: 'roll', // 'roll' | 'branch' | 'event' | 'town' | 'town_wait'
+      pendingSteps: 0,
+      lastDice: null,
+      checkpointStage: 0, // 0: heading to Town1(16), 1: Town2(32), 2: Town3(47), 3: Boss(48)
+      uniteGauge: 20,
+      bossId: chosenBoss,
+      players,
+      townShop: null, // Generated per town visit
+      modal: null,
+      battle: null,
+      awards: null,
+      logs: [`🎲 「ポーランドボール 人生ゲーム」スタート！全員で協力してラスボスを倒そう！`]
+    };
+  }
+
+  function addLog(state, text) {
+    state.logs.unshift(text);
+    if (state.logs.length > 40) state.logs.length = 40;
+  }
+
+  function clampVitals(player) {
+    const st = computeStats(player);
+    player.hp = Math.max(0, Math.min(st.maxHp, player.hp));
+    player.mp = Math.max(0, Math.min(st.maxMp, player.mp));
+  }
+
+  function getItemPrice(player, baseCost) {
+    const st = computeStats(player);
+    return Math.max(50, Math.round(baseCost * (1 - st.shopDiscount)));
+  }
+
+  function generateTownShop(townTier) {
+    const tier = townTier || 1;
+    const comps = D.COMPANIONS.filter(c => c.tier <= tier && c.tier >= Math.max(1, tier - 1));
+    const equips = D.EQUIPMENT.filter(e => e.tier === tier || (tier > 1 && e.tier === tier - 1));
+    const skills = D.SKILLS.filter(s => s.tier === tier || (tier > 1 && s.tier === tier - 1));
+
+    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+    return {
+      tier,
+      companions: shuffle(comps).slice(0, 4).map(c => c.id),
+      equipment: shuffle(equips).slice(0, 6).map(e => e.id),
+      skills: shuffle(skills).slice(0, 4).map(s => s.id)
+    };
+  }
+
+  function rollDice(state) {
+    const p = state.players[state.activePid];
+    if (!p || state.phase !== 'board') return null;
+
+    // If waiting at checkpoint town for other players
+    if (p.waitingAtTown !== null) {
+      state.subPhase = 'town_wait';
+      state.townShop = generateTownShop(D.getNode(p.waitingAtTown).townTier || 1);
+      return { waitingAtTown: true };
+    }
+
+    if (p.skipTurns > 0) {
+      p.skipTurns--;
+      const msg = `${D.getCountry(p.countryId).flag} ${p.name} は足止め中で1回休み…（残り${p.skipTurns}ターン）`;
+      addLog(state, msg);
+      state.modal = {
+        kind: 'bad',
+        title: '⏸️ 1回休み',
+        body: msg,
+        effects: ['次のターンからまた進めます！']
+      };
+      state.subPhase = 'event';
+      return { skipped: true };
+    }
+
+    const roll = randInt(1, 6);
+    state.lastDice = roll;
+    state.pendingSteps = roll;
+    addLog(state, `🎲 ${D.getCountry(p.countryId).flag} ${p.name} はサイコロで【${roll}】を出した！`);
+    return { roll };
+  }
+
+  // Advances 1 step; returns status: 'moved' | 'branch' | 'arrived_town' | 'arrived_land'
+  function stepPlayerOnce(state) {
+    const p = state.players[state.activePid];
+    if (!p || state.pendingSteps <= 0) return { status: 'done' };
+
+    const curNode = D.getNode(p.nodeId);
+    if (!curNode.next || curNode.next.length === 0) {
+      state.pendingSteps = 0;
+      return { status: 'arrived_land', nodeId: p.nodeId };
+    }
+
+    if (curNode.next.length > 1) {
+      state.subPhase = 'branch';
+      return { status: 'branch', node: curNode };
+    }
+
+    const nextId = curNode.next[0];
+    p.nodeId = nextId;
+    p.trail.unshift(nextId);
+    if (p.trail.length > 12) p.trail.length = 12;
+    state.pendingSteps--;
+
+    const nextNode = D.getNode(nextId);
+    // Stop automatically at checkpoint towns!
+    if (nextNode.type === 'town') {
+      state.pendingSteps = 0;
+      return { status: 'arrived_town', nodeId: nextId };
+    }
+    if (nextNode.type === 'boss') {
+      state.pendingSteps = 0;
+      return { status: 'arrived_boss', nodeId: nextId };
+    }
+    if (state.pendingSteps <= 0) {
+      return { status: 'arrived_land', nodeId: nextId };
+    }
+    return { status: 'moved', nodeId: nextId, remaining: state.pendingSteps };
+  }
+
+  function chooseBranch(state, choiceIndex) {
+    const p = state.players[state.activePid];
+    const curNode = D.getNode(p.nodeId);
+    if (!curNode.next || curNode.next.length < 2) return false;
+    const idx = choiceIndex === 1 ? 1 : 0;
+    const nextId = curNode.next[idx];
+    p.nodeId = nextId;
+    p.trail.unshift(nextId);
+    if (p.trail.length > 12) p.trail.length = 12;
+    state.pendingSteps = Math.max(0, state.pendingSteps - 1);
+    const label = (curNode.branchLabels && curNode.branchLabels[idx]) || `ルート${idx + 1}`;
+    addLog(state, `🔀 ${p.name} は「${label}」を選んだ！`);
+    state.subPhase = 'moving';
+    return true;
+  }
+
+  function giveFreeCompanion(player, tier) {
+    if (player.companions.length >= MAX_COMPANIONS) return null;
+    const pool = D.COMPANIONS.filter(c => c.tier <= tier && !player.companions.includes(c.id));
+    if (pool.length === 0) return null;
+    const chosen = pick(pool);
+    player.companions.push(chosen.id);
+    const st = computeStats(player);
+    player.hp = Math.min(st.maxHp, player.hp + chosen.hp);
+    player.mp = Math.min(st.maxMp, player.mp + chosen.mp);
+    return chosen;
+  }
+
+  function giveFreeEquip(player, tier) {
+    const pool = D.EQUIPMENT.filter(e => e.tier === tier);
+    const chosen = pick(pool.length ? pool : D.EQUIPMENT);
+    const curId = player.equip[chosen.slot];
+    const cur = curId ? D.getEquip(curId) : null;
+    if (!cur || cur.tier <= chosen.tier) {
+      player.equip[chosen.slot] = chosen.id;
+      clampVitals(player);
+      return { equip: chosen, sold: false };
+    } else {
+      const sellGold = Math.round(chosen.cost * 0.5);
+      player.gold += sellGold;
+      player.stats.totalGoldEarned += sellGold;
+      return { equip: chosen, sold: true, sellGold };
+    }
+  }
+
+  function giveFreeSkill(player, tier) {
+    const pool = D.SKILLS.filter(s => s.tier <= tier && !player.skills.includes(s.id));
+    if (pool.length === 0) return null;
+    const chosen = pick(pool);
+    player.skills.push(chosen.id);
+    return chosen;
+  }
+
+  function resolveLanding(state) {
+    const p = state.players[state.activePid];
+    const node = D.getNode(p.nodeId);
+    const c = D.getCountry(p.countryId);
+    const st = computeStats(p);
+    const tier = node.area || 1;
+
+    if (node.type === 'town') {
+      const bonus = Math.round((350 * tier) * (1 + st.goldBonus));
+      p.gold += bonus;
+      p.stats.totalGoldEarned += bonus;
+      p.hp = st.maxHp;
+      p.mp = st.maxMp;
+      p.waitingAtTown = node.id;
+      state.townShop = generateTownShop(node.townTier || tier);
+      state.subPhase = 'town';
+      addLog(state, `🏘️ ${c.flag} ${p.name} が【${node.label.replace('\n', ' ')}】に到着！到達ボーナス +${bonus}G & HP/MP全回復！`);
+      return { kind: 'town', bonus };
+    }
+
+    if (node.type === 'money') {
+      const gain = Math.round((node.amount || 450) * (1 + st.goldBonus));
+      p.gold += gain;
+      p.stats.totalGoldEarned += gain;
+      state.modal = {
+        kind: 'good',
+        title: '💰 収入マス！',
+        body: `貿易と観光が絶好調！資金を獲得した！`,
+        effects: [`+${gain}G 獲得！（所持金: ${p.gold}G）`]
+      };
+      addLog(state, `💰 ${p.name} は +${gain}G を獲得！`);
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
+    if (node.type === 'ally') {
+      const comp = giveFreeCompanion(p, tier);
+      if (comp) {
+        state.modal = {
+          kind: 'good',
+          title: `🤝 新しい仲間「${comp.name}」が加入！`,
+          body: `${comp.desc}。パーティの後ろについて一緒に徒歩で旅をしてくれる！`,
+          companionBallId: comp.ballId,
+          effects: [`HP+${comp.hp} / ATK+${comp.atk} / DEF+${comp.def} / MP+${comp.mp}`]
+        };
+        addLog(state, `🤝 ${p.name} のパーティに【${comp.name}】が仲間入り！`);
+      } else {
+        const gain = 500 * tier;
+        p.gold += gain;
+        p.stats.totalGoldEarned += gain;
+        state.modal = {
+          kind: 'good',
+          title: '🤝 友好国からの差し入れ！',
+          body: '仲間が満員（最大5人）のため、代わりに旅費の支援を受け取った！',
+          effects: [`+${gain}G 獲得！`]
+        };
+        addLog(state, `🤝 ${p.name} は仲間満員ボーナスで +${gain}G 獲得！`);
+      }
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
+    if (node.type === 'treasure') {
+      const res = giveFreeEquip(p, tier);
+      if (!res.sold) {
+        state.modal = {
+          kind: 'good',
+          title: `🎁 宝箱から【${res.equip.icon} ${res.equip.name}】を発見！`,
+          body: res.equip.desc,
+          effects: [`装備を更新！（ATK+${res.equip.atk} / DEF+${res.equip.def} / HP+${res.equip.hp}）`]
+        };
+        addLog(state, `🎁 ${p.name} は宝箱から【${res.equip.name}】を装備した！`);
+      } else {
+        state.modal = {
+          kind: 'good',
+          title: `🎁 宝箱から【${res.equip.icon} ${res.equip.name}】を発見！`,
+          body: '今つけている装備の方が強いので、市場で売却した！',
+          effects: [`+${res.sellGold}G 獲得！`]
+        };
+        addLog(state, `🎁 ${p.name} は宝箱の装備を売却して +${res.sellGold}G！`);
+      }
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
+    if (node.type === 'skill') {
+      const sk = giveFreeSkill(p, tier);
+      if (sk) {
+        state.modal = {
+          kind: 'good',
+          title: `📘 新スキル【${sk.icon} ${sk.name}】を習得！`,
+          body: sk.desc,
+          effects: [`消費MP: ${sk.mpCost}（ラスボス戦で使用可能！）`]
+        };
+        addLog(state, `📘 ${p.name} は新スキル【${sk.name}】を習得！`);
+      } else {
+        p.baseAtk += 3;
+        p.baseMp += 4;
+        clampVitals(p);
+        state.modal = {
+          kind: 'good',
+          title: '📘 極意の研鑽！',
+          body: 'すでに多くのスキルを極めている！基礎能力が上がった！',
+          effects: ['基本ATK+3 / 基本MP+4']
+        };
+      }
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
+    if (node.type === 'coop') {
+      const ev = pick(D.COOP_EVENTS);
+      const effs = [];
+      for (const pl of state.players) {
+        const pst = computeStats(pl);
+        if (ev.effect.allGold) {
+          const g = Math.round(ev.effect.allGold * (1 + pst.goldBonus));
+          pl.gold += g;
+          pl.stats.totalGoldEarned += g;
+        }
+        if (ev.effect.allAtk) pl.baseAtk += ev.effect.allAtk;
+        if (ev.effect.allDef) pl.baseDef += ev.effect.allDef;
+        if (ev.effect.allHp) pl.baseHp += ev.effect.allHp;
+        if (ev.effect.allMp) pl.baseMp += ev.effect.allMp;
+        if (ev.effect.healAll) {
+          const nst = computeStats(pl);
+          pl.hp = nst.maxHp;
+          pl.mp = nst.maxMp;
+        }
+        clampVitals(pl);
+      }
+      if (ev.effect.allGold) effs.push(`全員 +${ev.effect.allGold}G 獲得！`);
+      if (ev.effect.allAtk) effs.push(`全員 ATK+${ev.effect.allAtk} / DEF+${ev.effect.allDef}`);
+      if (ev.effect.allHp) effs.push(`全員 最大HP+${ev.effect.allHp} & HP/MP全回復！`);
+      if (ev.effect.allMp) effs.push(`全員 MP+${ev.effect.allMp}`);
+      if (ev.effect.unite) {
+        state.uniteGauge = Math.min(100, state.uniteGauge + ev.effect.unite);
+        effs.push(`連帯ゲージ +${ev.effect.unite}%（現在 ${state.uniteGauge}%）`);
+      }
+      state.modal = { kind: 'coop', title: ev.title, body: ev.desc, effects: effs };
+      addLog(state, `🌐 ${p.name} が協力イベント【${ev.title}】を発動！`);
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
+    if (node.type === 'good') {
+      const ev = pick(D.GOOD_EVENTS);
+      const effs = [];
+      const e = ev.effect;
+      if (e.gold) {
+        const g = Math.round(e.gold * (1 + st.goldBonus));
+        p.gold += g;
+        p.stats.totalGoldEarned += g;
+        effs.push(`+${g}G 獲得！`);
+      }
+      if (e.atk) { p.baseAtk += e.atk; effs.push(`基本ATK +${e.atk}`); }
+      if (e.def) { p.baseDef += e.def; effs.push(`基本DEF +${e.def}`); }
+      if (e.hp) { p.baseHp += e.hp; p.hp += e.hp; effs.push(`最大HP +${e.hp}`); }
+      if (e.mp) { p.baseMp += e.mp; p.mp += e.mp; effs.push(`最大MP +${e.mp}`); }
+      let compBall = null;
+      if (e.freeCompanion) {
+        const comp = giveFreeCompanion(p, tier);
+        if (comp) {
+          compBall = comp.ballId;
+          effs.push(`仲間【${comp.name}】が加入！`);
+        } else {
+          p.gold += 500;
+          p.stats.totalGoldEarned += 500;
+          effs.push('仲間満員のため +500G 獲得！');
+        }
+      }
+      if (e.freeEquip) {
+        const res = giveFreeEquip(p, tier);
+        effs.push(res.sold ? `${res.equip.name}を売却 (+${res.sellGold}G)` : `${res.equip.icon} ${res.equip.name} を装備！`);
+      }
+      if (e.freeSkill) {
+        const sk = giveFreeSkill(p, tier);
+        effs.push(sk ? `スキル【${sk.name}】を習得！` : '基本ATK+2 / MP+4');
+        if (!sk) { p.baseAtk += 2; p.baseMp += 4; }
+      }
+      clampVitals(p);
+      state.modal = { kind: 'good', title: `✨ ${ev.title}`, body: ev.desc, effects: effs, companionBallId: compBall };
+      addLog(state, `✨ ${p.name}：【${ev.title}】`);
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
+    if (node.type === 'bad') {
+      const ev = pick(D.BAD_EVENTS);
+      p.stats.badEventsHit++;
+
+      // Switzerland Neutrality check!
+      if (c.passiveId === 'swiss_neutral' && Math.random() < 0.35) {
+        state.modal = {
+          kind: 'good',
+          title: `🇨🇭 永世中立で回避！`,
+          body: `「${ev.title}」が発生したが、スイスは華麗に中立を宣言して完全に回避した！`,
+          effects: ['被害ゼロ！']
+        };
+        addLog(state, `🇨🇭 ${p.name} は永世中立で悪いイベントを完全回避！`);
+        state.subPhase = 'event';
+        return state.modal;
+      }
+
+      // Poland Toilet Special!
+      if (ev.isToilet && c.passiveId === 'poland_grit') {
+        const gain = 600;
+        p.gold += gain;
+        p.stats.totalGoldEarned += gain;
+        state.modal = {
+          kind: 'good',
+          title: '🇵🇱 プロの配管工にお任せ！',
+          body: 'トイレが詰まったが、ポーランドが華麗に修理して逆に高額な報酬をもらった！',
+          effects: [`+${gain}G 獲得！！`]
+        };
+        addLog(state, `🇵🇱 ${p.name} はトイレを華麗に修理して +${gain}G 稼いだ！`);
+        state.subPhase = 'event';
+        return state.modal;
+      }
+
+      const effs = [];
+      const e = ev.effect;
+      const mult = 1 - st.badReduce;
+      if (e.gold) {
+        const loss = Math.min(p.gold, Math.round(Math.abs(e.gold) * mult));
+        p.gold -= loss;
+        effs.push(`-${loss}G 失った…`);
+      }
+      if (e.goldPct) {
+        const loss = Math.round(p.gold * Math.abs(e.goldPct) * mult);
+        p.gold = Math.max(0, p.gold - loss);
+        effs.push(`インフレで -${loss}G 失った…`);
+      }
+      if (e.dmg) {
+        const dmg = Math.max(5, Math.round(e.dmg * mult));
+        p.hp = Math.max(10, p.hp - dmg);
+        effs.push(`HP -${dmg} ダメージ！（残りHP: ${p.hp}）`);
+      }
+      if (e.skipTurn) {
+        p.skipTurns += e.skipTurn;
+        effs.push('次のターンは1回休み…');
+      }
+      state.modal = { kind: 'bad', title: `⚡ ${ev.title}`, body: ev.desc, effects: effs };
+      addLog(state, `⚡ ${p.name}：【${ev.title}】`);
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
+    // Fallback
+    state.subPhase = 'event';
+    state.modal = { kind: 'good', title: '旅のひと休み', body: '穏やかな風景を眺めて体力が少し回復した。', effects: ['HP +15'] };
+    p.hp = Math.min(st.maxHp, p.hp + 15);
+    return state.modal;
+  }
+
+  // Town actions: Buy Companion / Equip / Skill / ODA Transfer / Wait Work or Train
+  function townBuy(state, pid, category, itemId) {
+    const p = state.players[pid];
+    if (!p) return { ok: false, msg: 'プレイヤーが見つかりません' };
+
+    if (category === 'companion') {
+      if (p.companions.length >= MAX_COMPANIONS) return { ok: false, msg: '仲間は最大5人までです！' };
+      if (p.companions.includes(itemId)) return { ok: false, msg: 'すでに仲間になっています！' };
+      const comp = D.getCompanion(itemId);
+      if (!comp) return { ok: false, msg: '無効な仲間です' };
+      const price = getItemPrice(p, comp.cost);
+      if (p.gold < price) return { ok: false, msg: 'お金が足りません！' };
+      p.gold -= price;
+      p.companions.push(comp.id);
+      const st = computeStats(p);
+      p.hp = st.maxHp;
+      p.mp = st.maxMp;
+      addLog(state, `🤝 ${p.name} は【${comp.name}】を仲間に迎えた！（-${price}G）`);
+      return { ok: true, msg: `${comp.name} が仲間になった！` };
+    }
+
+    if (category === 'equipment') {
+      const eq = D.getEquip(itemId);
+      if (!eq) return { ok: false, msg: '無効な装備です' };
+      if (p.equip[eq.slot] === eq.id) return { ok: false, msg: 'すでに装備しています！' };
+      const price = getItemPrice(p, eq.cost);
+      if (p.gold < price) return { ok: false, msg: 'お金が足りません！' };
+      p.gold -= price;
+      p.equip[eq.slot] = eq.id;
+      const st = computeStats(p);
+      p.hp = st.maxHp;
+      p.mp = st.maxMp;
+      addLog(state, `🛡️ ${p.name} は【${eq.name}】を購入・装備した！（-${price}G）`);
+      return { ok: true, msg: `${eq.name} を装備した！` };
+    }
+
+    if (category === 'skill') {
+      const sk = D.getSkill(itemId);
+      if (!sk) return { ok: false, msg: '無効なスキルです' };
+      if (p.skills.includes(sk.id)) return { ok: false, msg: 'すでに習得済みです！' };
+      const price = getItemPrice(p, sk.cost);
+      if (p.gold < price) return { ok: false, msg: 'お金が足りません！' };
+      p.gold -= price;
+      p.skills.push(sk.id);
+      addLog(state, `📘 ${p.name} はスキル【${sk.name}】を習得した！（-${price}G）`);
+      return { ok: true, msg: `${sk.name} を習得した！` };
+    }
+
+    return { ok: false, msg: '不明なカテゴリ' };
+  }
+
+  function townOdaSend(state, fromPid, toPid, amount = 300) {
+    const from = state.players[fromPid];
+    const to = state.players[toPid];
+    if (!from || !to || fromPid === toPid) return { ok: false, msg: '送金先が無効です' };
+    if (from.gold < amount) return { ok: false, msg: 'お金が足りません！' };
+    from.gold -= amount;
+    to.gold += amount;
+    from.stats.odaSent += amount;
+    to.stats.totalGoldEarned += amount;
+    state.uniteGauge = Math.min(100, state.uniteGauge + 8);
+    addLog(state, `💝 ${from.name} が ${to.name} にODA支援 ${amount}G を送った！（連帯ゲージ+8%）`);
+    return { ok: true, msg: `${to.name} に ${amount}G を支援した！（連帯ゲージ+8%）` };
+  }
+
+  function townWaitAction(state, pid, action) {
+    const p = state.players[pid];
+    if (!p) return null;
+    const st = computeStats(p);
+    if (action === 'work') {
+      const gain = Math.round(380 * (1 + st.goldBonus));
+      p.gold += gain;
+      p.stats.totalGoldEarned += gain;
+      addLog(state, `💼 ${p.name} は町でアルバイトをして +${gain}G 稼いだ！`);
+      return { msg: `アルバイトで +${gain}G 獲得！` };
+    }
+    if (action === 'train') {
+      p.baseAtk += 2;
+      p.baseDef += 2;
+      p.baseHp += 10;
+      const nst = computeStats(p);
+      p.hp = nst.maxHp;
+      addLog(state, `💪 ${p.name} は町で特訓して ATK+2 / DEF+2 / HP+10！`);
+      return { msg: `特訓で ATK+2 / DEF+2 / HP+10！` };
+    }
+    return null;
+  }
+
+  // End current player's board turn & check checkpoint synchronization!
+  function finishBoardTurn(state) {
+    state.modal = null;
+    state.townShop = null;
+
+    // Check if ALL players have reached the current checkpoint town!
+    const checkpointTownIds = [16, 32, 47];
+    const targetTownId = checkpointTownIds[state.checkpointStage];
+    if (targetTownId !== undefined) {
+      const allArrived = state.players.every(p => p.waitingAtTown === targetTownId);
+      if (allArrived) {
+        state.checkpointStage++;
+        for (const p of state.players) {
+          p.waitingAtTown = null;
+          const st = computeStats(p);
+          p.hp = st.maxHp;
+          p.mp = st.maxMp;
+        }
+        if (state.checkpointStage >= 3) {
+          // Everyone finished final prep at UN Base -> Start Final Boss Battle!
+          startBossBattle(state);
+          return { transitionedToBoss: true };
+        } else {
+          addLog(state, `🎺 全員がチェックポイントに集結！次のエリアへ出発だ！！`);
+        }
+      }
+    }
+
+    // Advance to next player
+    state.activePid = (state.activePid + 1) % state.players.length;
+    if (state.activePid === 0) state.turn++;
+    state.subPhase = 'roll';
+    state.lastDice = null;
+    state.pendingSteps = 0;
+    return { transitionedToBoss: false };
+  }
+
+  // === FINAL BOSS BATTLE ===
+  function startBossBattle(state) {
+    const boss = D.getBoss(state.bossId);
+    const n = state.players.length;
+    const bossMaxHp = boss.baseHp + boss.hpPerExtraPlayer * (n - 1);
+    const bossAtk = boss.baseAtk + boss.atkPerExtraPlayer * (n - 1);
+
+    for (const p of state.players) {
+      p.nodeId = 48;
+      p.trail.unshift(48);
+      const st = computeStats(p);
+      p.hp = st.maxHp;
+      p.mp = st.maxMp;
+      p.buffs = { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false };
+    }
+
+    state.phase = 'battle';
+    state.battle = {
+      bossId: boss.id,
+      bossName: boss.name,
+      bossBallId: boss.ballId,
+      bossHp: bossMaxHp,
+      bossMaxHp,
+      bossAtk,
+      bossDef: boss.def,
+      bossDebuffAtk: 0,
+      bossDebuffDef: 0,
+      bossShieldTurns: 0,
+      bossTurnCount: 0,
+      actingPid: 0,
+      round: 1,
+      winner: null,
+      lastEffect: null,
+      logs: [
+        `💀 ラスボス【${boss.name}】が現れた！（参加人数${n}人調整：HP ${bossMaxHp}）`,
+        boss.intro
+      ]
+    };
+    addLog(state, `💀 最終決戦スタート！全員で【${boss.name}】を倒せ！`);
+  }
+
+  function addBattleLog(state, text) {
+    state.battle.logs.unshift(text);
+    if (state.battle.logs.length > 30) state.battle.logs.length = 30;
+  }
+
+  function calcDamage(atk, def, mult = 1.0, critChance = 0.08) {
+    const isCrit = Math.random() < critChance;
+    const raw = Math.max(8, atk * mult - def * 0.45);
+    const variance = 0.9 + Math.random() * 0.2;
+    const dmg = Math.max(5, Math.round(raw * variance * (isCrit ? 1.55 : 1.0)));
+    return { dmg, isCrit };
+  }
+
+  function triggerCompanionSupport(state, player) {
+    const b = state.battle;
+    if (!player.companions.length || b.bossHp <= 0) return [];
+    const c = D.getCountry(player.countryId);
+    const chance = c.passiveId === 'sweden_design' ? 0.52 : 0.36;
+    const events = [];
+
+    // Up to 2 companions assist per turn so it feels lively but snappy
+    const shuffled = [...player.companions].sort(() => Math.random() - 0.5);
+    for (const cid of shuffled) {
+      if (events.length >= 2) break;
+      if (Math.random() > chance) continue;
+      const comp = D.getCompanion(cid);
+      if (!comp) continue;
+
+      if (comp.role === 'heal') {
+        const injured = state.players.filter(pl => pl.hp > 0).sort((a, z) => (a.hp / computeStats(a).maxHp) - (z.hp / computeStats(z).maxHp))[0];
+        if (injured) {
+          const heal = 16 + comp.tier * 10;
+          const ist = computeStats(injured);
+          injured.hp = Math.min(ist.maxHp, injured.hp + heal);
+          player.stats.totalHealingDone += heal;
+          const msg = `💚 仲間【${comp.name}】の応援回復！${injured.name} のHPが +${heal} 回復！`;
+          addBattleLog(state, msg);
+          events.push({ type: 'heal', text: msg });
+        }
+      } else if (comp.role === 'buff') {
+        state.uniteGauge = Math.min(100, state.uniteGauge + 7);
+        const msg = `✨ 仲間【${comp.name}】の支援！連帯ゲージ +7%！`;
+        addBattleLog(state, msg);
+        events.push({ type: 'buff', text: msg });
+      } else {
+        const dmg = Math.max(8, Math.round(comp.atk * 1.45 + randInt(2, 8)));
+        b.bossHp = Math.max(0, b.bossHp - dmg);
+        player.stats.totalDamageDealt += dmg;
+        const msg = `👊 仲間【${comp.name}】の追撃！ボスに ${dmg} ダメージ！`;
+        addBattleLog(state, msg);
+        events.push({ type: 'hit', dmg, text: msg });
+      }
+      if (b.bossHp <= 0) break;
+    }
+    return events;
+  }
+
+  function performBattleAction(state, pid, actionType, skillId = null) {
+    const b = state.battle;
+    if (!b || b.winner || b.actingPid !== pid) return { ok: false };
+
+    const p = state.players[pid];
+    if (!p || p.hp <= 0) {
+      advanceBattleTurn(state);
+      return { ok: true };
+    }
+
+    const st = computeStats(p);
+    p.buffs.guarding = false;
+    const effBossDef = Math.max(0, b.bossDef - (b.bossDebuffDef > 0 ? 7 : 0)) + (b.bossShieldTurns > 0 ? 12 : 0);
+    let sound = 'hit';
+
+    if (actionType === 'attack') {
+      const { dmg, isCrit } = calcDamage(st.atk, effBossDef, 1.15, st.crit);
+      b.bossHp = Math.max(0, b.bossHp - dmg);
+      p.stats.totalDamageDealt += dmg;
+      const gAdd = Math.round(10 * (1 + st.uniteBonus));
+      state.uniteGauge = Math.min(100, state.uniteGauge + gAdd);
+      b.lastEffect = { type: 'boss_hit', dmg, isCrit, actorPid: pid };
+      sound = isCrit ? 'crit' : 'hit';
+      addBattleLog(state, `⚔️ ${p.name} の攻撃！${isCrit ? '💥クリティカル！' : ''}${dmg} ダメージ！`);
+    } else if (actionType === 'guard') {
+      p.buffs.guarding = true;
+      const mpGain = Math.min(st.maxMp - p.mp, 8);
+      p.mp += mpGain;
+      state.uniteGauge = Math.min(100, state.uniteGauge + 8);
+      b.lastEffect = { type: 'buff', actorPid: pid };
+      sound = 'buff';
+      addBattleLog(state, `🛡️ ${p.name} は防御態勢！被ダメ半減＆MP+${mpGain}回復！`);
+    } else if (actionType === 'unite') {
+      if (state.uniteGauge < 100) return { ok: false, msg: '連帯ゲージが足りません！' };
+      state.uniteGauge = 0;
+      const totalAtk = state.players.reduce((sum, pl) => sum + (pl.hp > 0 ? computeStats(pl).atk : 0), 0);
+      const totalComps = state.players.reduce((sum, pl) => sum + pl.companions.length, 0);
+      const dmg = Math.round(totalAtk * 2.4 + totalComps * 22 + 90);
+      b.bossHp = Math.max(0, b.bossHp - dmg);
+      p.stats.totalDamageDealt += dmg;
+      for (const pl of state.players) {
+        const pst = computeStats(pl);
+        if (pl.hp > 0) pl.hp = Math.min(pst.maxHp, pl.hp + 45);
+        else pl.hp = Math.round(pst.maxHp * 0.45);
+      }
+      b.lastEffect = { type: 'unite', dmg, actorPid: pid };
+      sound = 'unite';
+      addBattleLog(state, `🌟 全員合体技【国連アルティメット・ユニオンビーム】炸裂！！ボスに ${dmg} の超ダメージ＆全員回復！！`);
+    } else if (actionType === 'skill') {
+      const sk = D.getSkill(skillId);
+      if (!sk) return { ok: false };
+      const mpCost = Math.max(2, sk.mpCost - st.mpDiscount);
+      if (p.mp < mpCost) return { ok: false, msg: 'MPが足りません！' };
+      p.mp -= mpCost;
+
+      if (sk.type === 'damage' || sk.type === 'damage_debuff') {
+        const { dmg, isCrit } = calcDamage(st.atk, effBossDef, sk.power * st.skillMult, st.crit + (sk.critBonus || 0));
+        b.bossHp = Math.max(0, b.bossHp - dmg);
+        p.stats.totalDamageDealt += dmg;
+        if (sk.debuff === 'atk') b.bossDebuffAtk = 3;
+        if (sk.debuff === 'def') b.bossDebuffDef = 3;
+        const gAdd = Math.round((12 + (sk.uniteBonus || 0)) * (1 + st.uniteBonus));
+        state.uniteGauge = Math.min(100, state.uniteGauge + gAdd);
+        b.lastEffect = { type: 'boss_hit', dmg, isCrit, actorPid: pid };
+        sound = isCrit ? 'crit' : 'hit';
+        addBattleLog(state, `${sk.icon} ${p.name} の【${sk.name}】！${isCrit ? '💥クリティカル！' : ''}${dmg} ダメージ！${sk.debuff ? '（ボス弱体化！）' : ''}`);
+      } else if (sk.type === 'heal_all' || sk.type === 'revive_heal' || sk.type === 'heal_and_buff') {
+        const healAmt = Math.round(sk.power * st.healMult);
+        for (const pl of state.players) {
+          const pst = computeStats(pl);
+          if (pl.hp <= 0 && sk.type === 'revive_heal') {
+            pl.hp = Math.min(pst.maxHp, healAmt);
+          } else if (pl.hp > 0) {
+            pl.hp = Math.min(pst.maxHp, pl.hp + healAmt);
+          }
+          if (sk.type === 'heal_and_buff' && pl.hp > 0) {
+            pl.buffs.atkPct = 0.25; pl.buffs.atkTurns = 3;
+            pl.buffs.defPct = 0.25; pl.buffs.defTurns = 3;
+          }
+        }
+        p.stats.totalHealingDone += healAmt * state.players.length;
+        state.uniteGauge = Math.min(100, state.uniteGauge + (sk.id === 'oda_heal' ? 14 : 10));
+        b.lastEffect = { type: 'heal', actorPid: pid };
+        sound = 'heal';
+        addBattleLog(state, `${sk.icon} ${p.name} の【${sk.name}】！味方全員を +${healAmt} 回復！`);
+      } else if (sk.type === 'buff_all') {
+        for (const pl of state.players) {
+          if (pl.hp <= 0) continue;
+          if (sk.stat === 'atk') { pl.buffs.atkPct = sk.amount; pl.buffs.atkTurns = sk.turns; }
+          if (sk.stat === 'def') { pl.buffs.defPct = sk.amount; pl.buffs.defTurns = sk.turns; }
+        }
+        state.uniteGauge = Math.min(100, state.uniteGauge + 10);
+        b.lastEffect = { type: 'buff', actorPid: pid };
+        sound = 'buff';
+        addBattleLog(state, `${sk.icon} ${p.name} の【${sk.name}】！全員の${sk.stat === 'atk' ? '攻撃力' : '防御力'}アップ！`);
+      }
+    }
+
+    // Companion follow-ups!
+    if (b.bossHp > 0 && actionType !== 'guard') {
+      triggerCompanionSupport(state, p);
+    }
+
+    // Check victory
+    if (b.bossHp <= 0) {
+      b.bossHp = 0;
+      b.winner = 'players';
+      addBattleLog(state, `🎉 ラスボス【${b.bossName}】を撃破！！世界は救われた！！`);
+      finalizeResult(state, true);
+      return { ok: true, sound: 'victory', finished: true };
+    }
+
+    advanceBattleTurn(state);
+    return { ok: true, sound };
+  }
+
+  function advanceBattleTurn(state) {
+    const b = state.battle;
+    // Find next alive player in this round
+    let nextPid = b.actingPid + 1;
+    while (nextPid < state.players.length && state.players[nextPid].hp <= 0) {
+      nextPid++;
+    }
+
+    if (nextPid < state.players.length) {
+      b.actingPid = nextPid;
+      return;
+    }
+
+    // All players acted -> Boss Turn!
+    executeBossTurn(state);
+  }
+
+  function executeBossTurn(state) {
+    const b = state.battle;
+    const bossData = D.getBoss(b.bossId);
+    b.bossTurnCount++;
+
+    // Every 3rd turn, boss uses heavy AOE skill!
+    const sk = (b.bossTurnCount % 3 === 0)
+      ? bossData.skills[3]
+      : pick(bossData.skills.slice(0, 3));
+
+    const effBossAtk = Math.round(b.bossAtk * (b.bossDebuffAtk > 0 ? 0.78 : 1.0));
+    const alive = state.players.filter(pl => pl.hp > 0);
+    if (!alive.length) return;
+
+    if (sk.type === 'self_buff') {
+      b.bossShieldTurns = 2;
+      addBattleLog(state, `💀 ${b.bossName} の【${sk.name}】！${sk.msg}`);
+    } else if (sk.type === 'single') {
+      const target = pick(alive);
+      const tst = computeStats(target);
+      let { dmg } = calcDamage(effBossAtk, tst.def, sk.mult, 0.1);
+      if (target.buffs.guarding) dmg = Math.max(4, Math.round(dmg * 0.45));
+      target.hp = Math.max(0, target.hp - dmg);
+      addBattleLog(state, `💀 ${b.bossName} の【${sk.name}】！${target.name} に ${dmg} ダメージ！${target.hp <= 0 ? '（戦闘不能！）' : ''}`);
+    } else {
+      // AOE or heavy_aoe or aoe_debuff
+      const dmgList = [];
+      for (const target of alive) {
+        const tst = computeStats(target);
+        let { dmg } = calcDamage(effBossAtk, tst.def, sk.mult, 0.06);
+        if (target.buffs.guarding) dmg = Math.max(4, Math.round(dmg * 0.45));
+        target.hp = Math.max(0, target.hp - dmg);
+        dmgList.push(`${target.name}:${dmg}`);
+      }
+      addBattleLog(state, `💀 ${b.bossName} の【${sk.name}】！全員に攻撃（${dmgList.join(' / ')}）`);
+    }
+
+    // Tick buffs & MP natural regen
+    if (b.bossDebuffAtk > 0) b.bossDebuffAtk--;
+    if (b.bossDebuffDef > 0) b.bossDebuffDef--;
+    if (b.bossShieldTurns > 0) b.bossShieldTurns--;
+
+    for (const pl of state.players) {
+      if (pl.buffs.atkTurns > 0) pl.buffs.atkTurns--;
+      if (pl.buffs.defTurns > 0) pl.buffs.defTurns--;
+      pl.buffs.guarding = false;
+      if (pl.hp > 0) {
+        const pst = computeStats(pl);
+        pl.mp = Math.min(pst.maxMp, pl.mp + 3);
+      }
+    }
+
+    b.lastEffect = { type: 'boss_attack', skillName: sk.name };
+
+    // Check defeat
+    if (state.players.every(pl => pl.hp <= 0)) {
+      b.winner = 'boss';
+      addBattleLog(state, `💔 全員が力尽きた…【${b.bossName}】に敗北してしまった…`);
+      finalizeResult(state, false);
+      return;
+    }
+
+    // Next round: first alive player
+    b.round++;
+    b.actingPid = state.players.findIndex(pl => pl.hp > 0);
+  }
+
+  function finalizeResult(state, victory) {
+    state.phase = 'result';
+    const ps = state.players;
+    const byDmg = [...ps].sort((a, b) => b.stats.totalDamageDealt - a.stats.totalDamageDealt)[0];
+    const byGold = [...ps].sort((a, b) => b.stats.totalGoldEarned - a.stats.totalGoldEarned)[0];
+    const byUnlucky = [...ps].sort((a, b) => b.stats.badEventsHit - a.stats.badEventsHit)[0];
+    const bySupport = [...ps].sort((a, b) => (b.stats.totalHealingDone + b.stats.odaSent) - (a.stats.totalHealingDone + a.stats.odaSent))[0];
+
+    state.awards = {
+      victory,
+      bossName: state.battle?.bossName || '',
+      turns: state.turn,
+      battleRounds: state.battle?.round || 1,
+      titles: [
+        { icon: '⚔️', title: '最大ダメージMVP', player: byDmg.name, countryId: byDmg.countryId, value: `${byDmg.stats.totalDamageDealt} DMG` },
+        { icon: '💰', title: '大富豪キング', player: byGold.name, countryId: byGold.countryId, value: `累計 ${byGold.stats.totalGoldEarned}G` },
+        { icon: '🤝', title: '世界平和・支援賞', player: bySupport.name, countryId: bySupport.countryId, value: `回復${bySupport.stats.totalHealingDone} / ODA ${bySupport.stats.odaSent}G` },
+        { icon: '⚡', title: '一番不運だった国賞', player: byUnlucky.name, countryId: byUnlucky.countryId, value: `悪いイベント ${byUnlucky.stats.badEventsHit}回` }
+      ]
+    };
+  }
+
+  // Smart CPU AI for Town Shopping & Battle
+  function cpuDoTown(state, pid) {
+    const p = state.players[pid];
+    const shop = state.townShop;
+    if (!p || !shop) return;
+
+    // 1. Try to buy a companion if space & affordable
+    if (p.companions.length < MAX_COMPANIONS) {
+      for (const cid of shop.companions) {
+        if (p.companions.includes(cid)) continue;
+        const comp = D.getCompanion(cid);
+        if (comp && p.gold >= getItemPrice(p, comp.cost)) {
+          townBuy(state, pid, 'companion', cid);
+          break;
+        }
+      }
+    }
+    // 2. Try to upgrade equipment
+    for (const eid of shop.equipment) {
+      const eq = D.getEquip(eid);
+      if (!eq) continue;
+      const cur = p.equip[eq.slot] ? D.getEquip(p.equip[eq.slot]) : null;
+      if ((!cur || cur.tier < eq.tier) && p.gold >= getItemPrice(p, eq.cost)) {
+        townBuy(state, pid, 'equipment', eid);
+      }
+    }
+    // 3. Try to buy a skill
+    for (const sid of shop.skills) {
+      if (p.skills.includes(sid)) continue;
+      const sk = D.getSkill(sid);
+      if (sk && p.gold >= getItemPrice(p, sk.cost)) {
+        townBuy(state, pid, 'skill', sid);
+        break;
+      }
+    }
+  }
+
+  function cpuChooseBattleAction(state, pid) {
+    const p = state.players[pid];
+    const st = computeStats(p);
+    if (state.uniteGauge >= 100) {
+      return { actionType: 'unite' };
+    }
+    // Check if any ally is below 50% HP and CPU has a heal/revive skill
+    const needHeal = state.players.some(pl => pl.hp <= computeStats(pl).maxHp * 0.55);
+    const hasDead = state.players.some(pl => pl.hp <= 0);
+    const usableSkills = p.skills
+      .map(id => D.getSkill(id))
+      .filter(sk => sk && p.mp >= Math.max(2, sk.mpCost - st.mpDiscount));
+
+    if (hasDead) {
+      const rev = usableSkills.find(sk => sk.type === 'revive_heal');
+      if (rev) return { actionType: 'skill', skillId: rev.id };
+    }
+    if (needHeal) {
+      const healSk = usableSkills.find(sk => sk.type === 'heal_all' || sk.type === 'heal_and_buff' || sk.type === 'revive_heal');
+      if (healSk) return { actionType: 'skill', skillId: healSk.id };
+    }
+    const atkSkills = usableSkills.filter(sk => sk.type === 'damage' || sk.type === 'damage_debuff')
+      .sort((a, b) => b.power - a.power);
+    if (atkSkills.length && Math.random() < 0.72) {
+      return { actionType: 'skill', skillId: atkSkills[0].id };
+    }
+    if (p.mp < 5 && Math.random() < 0.35) {
+      return { actionType: 'guard' };
+    }
+    return { actionType: 'attack' };
+  }
+
+  return {
+    MAX_COMPANIONS,
+    createGameState,
+    computeStats,
+    getActiveSynergies,
+    getItemPrice,
+    rollDice,
+    stepPlayerOnce,
+    chooseBranch,
+    resolveLanding,
+    townBuy,
+    townOdaSend,
+    townWaitAction,
+    finishBoardTurn,
+    startBossBattle,
+    performBattleAction,
+    cpuDoTown,
+    cpuChooseBattleAction,
+    addLog
+  };
+})();
