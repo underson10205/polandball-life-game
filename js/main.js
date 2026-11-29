@@ -306,6 +306,7 @@
     ordered.forEach((s, idx) => { pidMap[s.pid] = idx; });
     myPid = pidMap[0] ?? 0;
 
+    V.resetVisuals();
     gameState = L.createGameState(ordered, selectedBossId);
     if (lobbyMode === 'host') {
       Net.broadcast({ type: 'game_start', pidMap, state: gameState });
@@ -370,9 +371,12 @@
       } else if (msg.type === 'state_sync') {
         gameState = msg.state;
         if (msg.sfx && Sfx[msg.sfx]) Sfx[msg.sfx]();
-        renderGame();
+        if (!V.isBattleAnimating()) renderGame();
       } else if (msg.type === 'dice_anim') {
-        playDiceAnimation(msg.actorName, msg.roll);
+        playDiceAnimation(msg.actorName, msg.rolls || [msg.roll]);
+      } else if (msg.type === 'battle_anim') {
+        gameState = msg.state;
+        playBattleSequence(msg.events);
       }
       return;
     }
@@ -400,7 +404,7 @@
     leaveRoom();
   });
 
-  // ==================== MOMOTETSU-STYLE DICE ANIMATION ====================
+  // ==================== MOMOTETSU-STYLE TRUE 3D DICE ANIMATION ====================
   const DICE_PIP_LAYOUT = {
     1: [4],
     2: [0, 8],
@@ -409,63 +413,129 @@
     5: [0, 2, 4, 6, 8],
     6: [0, 2, 3, 5, 6, 8]
   };
+  // Rotation needed to bring face N to the front!
+  const DICE_FACE_ROT = {
+    1: [0, 0],
+    2: [-90, 0],
+    3: [0, -90],
+    4: [0, 90],
+    5: [90, 0],
+    6: [0, 180]
+  };
   let diceAnimTimer = null;
 
-  function renderDiceFace(num) {
-    const pipsEl = $('dice-pips');
-    if (!pipsEl) return;
-    pipsEl.innerHTML = '';
-    const active = DICE_PIP_LAYOUT[num] || DICE_PIP_LAYOUT[1];
-    for (let i = 0; i < 9; i++) {
-      const cell = document.createElement('div');
-      if (active.includes(i)) {
-        cell.className = 'pip' + (num === 1 ? ' red' : '');
+  function build3DCubeElement() {
+    const wrap = document.createElement('div');
+    wrap.className = 'dice3d-wrap';
+    const cube = document.createElement('div');
+    cube.className = 'dice3d-cube';
+    for (let f = 1; f <= 6; f++) {
+      const face = document.createElement('div');
+      face.className = `dice3d-face f${f}`;
+      const active = DICE_PIP_LAYOUT[f];
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        if (active.includes(i)) {
+          cell.className = 'pip' + (f === 1 ? ' red' : '');
+        }
+        face.appendChild(cell);
       }
-      pipsEl.appendChild(cell);
+      cube.appendChild(face);
     }
+    wrap.appendChild(cube);
+    return { wrap, cube };
   }
 
-  function playDiceAnimation(actorName, finalRoll, onComplete) {
+  function playDiceAnimation(actorName, rolls, onComplete) {
     const overlay = $('dice-overlay');
-    const cube = $('dice-cube');
+    const tray = $('dice-tray');
     const label = $('dice-actor-label');
     const banner = $('dice-result-banner');
-    if (!overlay || !cube) {
+    const rollArr = Array.isArray(rolls) && rolls.length ? rolls : [1];
+    if (!overlay || !tray) {
       if (onComplete) onComplete();
       return;
     }
-    if (diceAnimTimer) { clearInterval(diceAnimTimer); diceAnimTimer = null; }
+    if (diceAnimTimer) { clearTimeout(diceAnimTimer); diceAnimTimer = null; }
 
-    label.textContent = `🎲 ${actorName} のサイコロ！`;
+    label.textContent = rollArr.length > 1
+      ? `🚄 ${actorName} の特急サイコロ（2個振り）！`
+      : `🎲 ${actorName} のサイコロ！`;
     banner.textContent = '';
-    cube.classList.remove('landed');
-    cube.classList.add('rolling');
+    tray.innerHTML = '';
+
+    const cubes = rollArr.map(() => {
+      const item = build3DCubeElement();
+      // Start at a random tilted angle
+      const sx = -220 + Math.floor(Math.random() * 180);
+      const sy = -220 + Math.floor(Math.random() * 180);
+      item.cube.style.transition = 'none';
+      item.cube.style.transform = `rotateX(${sx}deg) rotateY(${sy}deg)`;
+      tray.appendChild(item.wrap);
+      return item.cube;
+    });
+
     overlay.classList.remove('hidden');
     Sfx.diceRoll();
 
-    let ticks = 0;
-    diceAnimTimer = setInterval(() => {
-      ticks++;
-      renderDiceFace(1 + Math.floor(Math.random() * 6));
-      if (ticks >= 12) {
-        clearInterval(diceAnimTimer);
+    // Force layout then spin smoothly into the target face!
+    void tray.offsetWidth;
+    requestAnimationFrame(() => {
+      cubes.forEach((cube, idx) => {
+        const val = rollArr[idx];
+        const [tx, ty] = DICE_FACE_ROT[val] || [0, 0];
+        const spinsX = (3 + idx) * 360;
+        const spinsY = (3 + ((idx + 1) % 2)) * 360;
+        cube.style.transition = 'transform 1.05s cubic-bezier(0.14, 0.86, 0.24, 1)';
+        cube.style.transform = `rotateX(${spinsX + tx}deg) rotateY(${spinsY + ty}deg)`;
+      });
+    });
+
+    const total = rollArr.reduce((a, b) => a + b, 0);
+    diceAnimTimer = setTimeout(() => {
+      Sfx.diceLand();
+      banner.textContent = rollArr.length > 1
+        ? `🚄 【${rollArr[0]} ＋ ${rollArr[1]} ＝ ${total}】が出た！！ ✨`
+        : `✨ 【${total}】が出た！！ ✨`;
+      diceAnimTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
         diceAnimTimer = null;
-        renderDiceFace(finalRoll);
-        cube.classList.remove('rolling');
-        cube.classList.add('landed');
-        Sfx.diceLand();
-        banner.textContent = `✨ 【${finalRoll}】が出た！！ ✨`;
-        setTimeout(() => {
-          overlay.classList.add('hidden');
-          if (onComplete) onComplete();
-        }, 560);
+        if (onComplete) onComplete();
+      }, 580);
+    }, 1080);
+  }
+
+  function playBattleSequence(events) {
+    if (!events || !events.length) {
+      renderGame();
+      scheduleCpuIfNeeded();
+      return;
+    }
+    // Keep battle canvas visible during animation even if boss died on the final hit!
+    if (lastRenderedScreen !== 'battle') showScreen('battle');
+    $('modal-overlay').classList.add('hidden');
+    renderBattleUI(true);
+
+    V.playBattleQueue(
+      events,
+      (ev) => {
+        if (ev.sound && Sfx[ev.sound]) Sfx[ev.sound]();
+      },
+      () => {
+        if (gameState?.phase === 'result') {
+          if (gameState.awards?.victory) Sfx.victory();
+          else Sfx.defeat();
+        }
+        renderGame();
+        scheduleCpuIfNeeded();
       }
-    }, 68);
+    );
   }
 
   // ==================== AUTHORITATIVE ACTION DISPATCH ====================
   function dispatchAction(action, payload = {}) {
     if (!gameState) return;
+    if (gameState.phase === 'battle' && V.isBattleAnimating()) return;
     if (lobbyMode === 'guest') {
       Net.sendToHost({ type: 'action', pid: myPid, action, payload });
     } else if (lobbyMode === 'solo') {
@@ -484,7 +554,7 @@
       if (gameState.activePid !== pid) return;
 
       if (action === 'roll' && gameState.subPhase === 'roll') {
-        const res = L.rollDice(gameState);
+        const res = L.rollDice(gameState, !!payload.useExpress);
         if (!res) return;
         if (res.waitingAtTown) {
           broadcastGameState('town');
@@ -499,10 +569,10 @@
         gameState.subPhase = 'moving';
         V.focusActivePlayer();
         if (lobbyMode === 'host') {
-          Net.broadcast({ type: 'dice_anim', actorName: actorLabel, roll: res.roll });
+          Net.broadcast({ type: 'dice_anim', actorName: actorLabel, rolls: res.rolls, roll: res.roll });
         }
         broadcastGameState();
-        playDiceAnimation(actorLabel, res.roll, () => {
+        playDiceAnimation(actorLabel, res.rolls, () => {
           runStepLoop();
         });
         return;
@@ -551,11 +621,15 @@
         return;
       }
     } else if (gameState.phase === 'battle') {
+      if (V.isBattleAnimating()) return;
       if (gameState.battle.actingPid !== pid) return;
       if (action === 'battle_cmd') {
         const res = L.performBattleAction(gameState, pid, payload.actionType, payload.skillId);
         if (res && res.ok) {
-          broadcastGameState(res.sound || 'hit');
+          if (lobbyMode === 'host') {
+            Net.broadcast({ type: 'battle_anim', state: gameState, events: res.animEvents || [] });
+          }
+          playBattleSequence(res.animEvents || []);
         }
       }
     }
@@ -564,7 +638,7 @@
   function clearTimers() {
     if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
     if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
-    if (diceAnimTimer) { clearInterval(diceAnimTimer); diceAnimTimer = null; }
+    if (diceAnimTimer) { clearTimeout(diceAnimTimer); diceAnimTimer = null; }
     const ov = $('dice-overlay');
     if (ov) ov.classList.add('hidden');
   }
@@ -661,14 +735,16 @@
   function renderBoardUI() {
     const st = gameState;
     const stageNames = [
-      '目標①：ウィーン市場（欧州）',
-      '目標②：カイロ＆中東市場',
-      '目標③：トキオ都市（アジア）',
-      '目標④：ニューヨーク国連本部',
+      '目標①：ウィーン（欧州）',
+      '目標②：カイロ（アフリカ）',
+      '目標③：ムンバイ（南アジア）',
+      '目標④：東京（東アジア）',
+      '目標⑤：リオ（南米）',
+      '目標⑥：ニューヨーク国連本部',
       '💀 大西洋横断 → ラスボス城！'
     ];
     $('hud-turn').textContent = `Round ${st.turn}`;
-    $('hud-stage').textContent = stageNames[st.checkpointStage] || stageNames[4];
+    $('hud-stage').textContent = stageNames[st.checkpointStage] || stageNames[6];
     $('hud-unite-fill').style.width = `${st.uniteGauge}%`;
     $('hud-unite-pct').textContent = `${st.uniteGauge}%`;
 
@@ -693,6 +769,7 @@
           <span>💧 ${p.mp}/${stats.maxMp}</span>
           <span>⚔️ ${stats.atk}</span>
           <span>🛡️ ${stats.def}</span>
+          <span>🚄×${p.expressTickets || 0}</span>
         </div>
         <div class="p-tags-row">
           ${waitTag}
@@ -720,8 +797,16 @@
         const btn = document.createElement('button');
         btn.className = 'btn gold';
         btn.textContent = active.waitingAtTown !== null ? '🏘️ 町で待機行動する' : '🎲 サイコロを振る！';
-        btn.addEventListener('click', () => dispatchAction('roll'));
+        btn.addEventListener('click', () => dispatchAction('roll', { useExpress: false }));
         actArea.appendChild(btn);
+
+        if (active.waitingAtTown === null && (active.expressTickets || 0) > 0) {
+          const exBtn = document.createElement('button');
+          exBtn.className = 'btn accent';
+          exBtn.textContent = `🚄 特急 2個振り (残${active.expressTickets})`;
+          exBtn.addEventListener('click', () => dispatchAction('roll', { useExpress: true }));
+          actArea.appendChild(exBtn);
+        }
       } else {
         actArea.innerHTML = `<span style="color:#cbd5e1;font-weight:800;">${active.isCpu ? '🤖 CPU思考中...' : '相手の操作を待機中...'}</span>`;
       }
@@ -910,6 +995,19 @@
         el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'skill', itemId: sid });
         grid.appendChild(el);
       }
+      const priceEx = L.getItemPrice(p, 320);
+      const exCard = document.createElement('div');
+      exCard.className = 'shop-item';
+      exCard.innerHTML = `
+        <div class="shop-item-head">🚄 特急チケット（所持:${p.expressTickets || 0}）</div>
+        <div class="shop-item-desc">サイコロを2個同時に振って一気に進める！</div>
+        <div class="shop-item-foot">
+          <span class="price-tag">${priceEx}G</span>
+          <button class="btn xs gold" ${isMyTurn && p.gold >= priceEx ? '' : 'disabled'}>購入</button>
+        </div>
+      `;
+      exCard.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'express' });
+      grid.appendChild(exCard);
     } else if (currentShopTab === 'oda') {
       const others = st.players.filter(pl => pl.pid !== p.pid);
       if (!others.length) {
@@ -935,7 +1033,7 @@
   }
 
   // ==================== BATTLE UI ====================
-  function renderBattleUI() {
+  function renderBattleUI(animating = false) {
     const st = gameState;
     const b = st.battle;
     if (!b) return;
@@ -979,6 +1077,10 @@
 
     // Command Box
     const cmdBox = $('battle-command-box');
+    if (animating || V.isBattleAnimating()) {
+      cmdBox.innerHTML = `<div style="font-weight:900;color:#38bdf8;">⚔️ 激しい攻防を繰り広げています...</div>`;
+      return;
+    }
     const acting = st.players[b.actingPid];
     const isMyCmd = acting && !acting.isCpu && !b.winner && (lobbyMode === 'solo' || acting.pid === myPid);
     if (!isMyCmd) {

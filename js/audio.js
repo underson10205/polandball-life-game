@@ -4,10 +4,10 @@ window.PBAudio = (() => {
   let muted = false;
 
   const BGM_TRACKS = {
-    lobby: 'bgm/title.mp3',
-    board1: 'bgm/stage1_meadow.mp3',
-    board2: 'bgm/stage4_desert.mp3',
-    battle: 'bgm/boss_final.mp3'
+    lobby: 'bgm/lobby.mp3',
+    board1: 'bgm/board1.mp3',
+    board2: 'bgm/board2.mp3',
+    battle: 'bgm/boss.mp3'
   };
 
   let currentBgmKey = null;

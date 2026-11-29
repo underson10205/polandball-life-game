@@ -29,6 +29,7 @@ window.PBLifeLogic = (() => {
       companions: [],
       equip: { weapon: null, armor: null, accessory: null },
       skills: [c.startSkill],
+      expressTickets: 2,
       skipTurns: 0,
       waitingAtTown: null,
       buffs: { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false },
@@ -217,7 +218,7 @@ window.PBLifeLogic = (() => {
     };
   }
 
-  function rollDice(state) {
+  function rollDice(state, useExpress = false) {
     const p = state.players[state.activePid];
     if (!p || state.phase !== 'board') return null;
 
@@ -242,11 +243,17 @@ window.PBLifeLogic = (() => {
       return { skipped: true };
     }
 
-    const roll = randInt(1, 6);
+    const doExpress = useExpress && (p.expressTickets || 0) > 0;
+    const rolls = doExpress ? [randInt(1, 6), randInt(1, 6)] : [randInt(1, 6)];
+    if (doExpress) p.expressTickets--;
+    const roll = rolls.reduce((a, b) => a + b, 0);
     state.lastDice = roll;
+    state.lastRolls = rolls;
     state.pendingSteps = roll;
-    addLog(state, `🎲 ${D.getCountry(p.countryId).flag} ${p.name} はサイコロで【${roll}】を出した！`);
-    return { roll };
+    addLog(state, doExpress
+      ? `🚄 ${D.getCountry(p.countryId).flag} ${p.name} は特急チケットでサイコロ2個振り！【${rolls[0]}＋${rolls[1]}＝${roll}】！`
+      : `🎲 ${D.getCountry(p.countryId).flag} ${p.name} はサイコロで【${roll}】を出した！`);
+    return { roll, rolls, usedExpress: doExpress };
   }
 
   // Advances 1 step; returns status: 'moved' | 'branch' | 'arrived_town' | 'arrived_land'
@@ -649,6 +656,15 @@ window.PBLifeLogic = (() => {
       return { ok: true, msg: `${sk.name} を習得した！` };
     }
 
+    if (category === 'express') {
+      const price = getItemPrice(p, 320);
+      if (p.gold < price) return { ok: false, msg: 'お金が足りません！' };
+      p.gold -= price;
+      p.expressTickets = (p.expressTickets || 0) + 1;
+      addLog(state, `🚄 ${p.name} は特急チケット（サイコロ2個振り）を購入！（-${price}G）`);
+      return { ok: true, msg: '特急チケットを購入した！' };
+    }
+
     return { ok: false, msg: '不明なカテゴリ' };
   }
 
@@ -778,48 +794,57 @@ window.PBLifeLogic = (() => {
     return { dmg, isCrit };
   }
 
-  function triggerCompanionSupport(state, player) {
+  function triggerCompanionSupport(state, player, animEvents) {
     const b = state.battle;
-    if (!player.companions.length || b.bossHp <= 0) return [];
+    if (!player.companions.length || b.bossHp <= 0) return;
     const c = D.getCountry(player.countryId);
-    const chance = c.passiveId === 'sweden_design' ? 0.52 : 0.36;
-    const events = [];
+    const chance = c.passiveId === 'sweden_design' ? 0.58 : 0.42;
+    let count = 0;
 
-    // Up to 2 companions assist per turn so it feels lively but snappy
-    const shuffled = [...player.companions].sort(() => Math.random() - 0.5);
-    for (const cid of shuffled) {
-      if (events.length >= 2) break;
+    // Up to 2 companions assist per turn, each animated individually!
+    const indices = player.companions.map((_, i) => i).sort(() => Math.random() - 0.5);
+    for (const compIdx of indices) {
+      if (count >= 2) break;
       if (Math.random() > chance) continue;
-      const comp = D.getCompanion(cid);
+      const comp = D.getCompanion(player.companions[compIdx]);
       if (!comp) continue;
+      count++;
 
       if (comp.role === 'heal') {
         const injured = state.players.filter(pl => pl.hp > 0).sort((a, z) => (a.hp / computeStats(a).maxHp) - (z.hp / computeStats(z).maxHp))[0];
         if (injured) {
-          const heal = 16 + comp.tier * 10;
+          const heal = 18 + comp.tier * 10;
           const ist = computeStats(injured);
           injured.hp = Math.min(ist.maxHp, injured.hp + heal);
           player.stats.totalHealingDone += heal;
           const msg = `💚 仲間【${comp.name}】の応援回復！${injured.name} のHPが +${heal} 回復！`;
           addBattleLog(state, msg);
-          events.push({ type: 'heal', text: msg });
+          animEvents.push({
+            kind: 'heal', actorType: 'companion', actorPid: player.pid, compIdx,
+            targetPid: injured.pid, heal, icon: '💚', label: `${comp.name}の応援回復！`, sound: 'heal'
+          });
         }
       } else if (comp.role === 'buff') {
-        state.uniteGauge = Math.min(100, state.uniteGauge + 7);
-        const msg = `✨ 仲間【${comp.name}】の支援！連帯ゲージ +7%！`;
+        state.uniteGauge = Math.min(100, state.uniteGauge + 8);
+        const msg = `✨ 仲間【${comp.name}】の支援！連帯ゲージ +8%！`;
         addBattleLog(state, msg);
-        events.push({ type: 'buff', text: msg });
+        animEvents.push({
+          kind: 'buff', actorType: 'companion', actorPid: player.pid, compIdx,
+          icon: '✨', label: `${comp.name}の支援！`, sound: 'buff'
+        });
       } else {
         const dmg = Math.max(8, Math.round(comp.atk * 1.45 + randInt(2, 8)));
         b.bossHp = Math.max(0, b.bossHp - dmg);
         player.stats.totalDamageDealt += dmg;
-        const msg = `👊 仲間【${comp.name}】の追撃！ボスに ${dmg} ダメージ！`;
+        const msg = `👊 仲間【${comp.name}】の体当たり追撃！ボスに ${dmg} ダメージ！`;
         addBattleLog(state, msg);
-        events.push({ type: 'hit', dmg, text: msg });
+        animEvents.push({
+          kind: 'ram', actorType: 'companion', actorPid: player.pid, compIdx,
+          target: 'boss', dmg, isCrit: false, icon: '💥', label: `${comp.name}の体当たり！`, sound: 'hit'
+        });
       }
       if (b.bossHp <= 0) break;
     }
-    return events;
   }
 
   function performBattleAction(state, pid, actionType, skillId = null) {
@@ -827,9 +852,10 @@ window.PBLifeLogic = (() => {
     if (!b || b.winner || b.actingPid !== pid) return { ok: false };
 
     const p = state.players[pid];
+    const animEvents = [];
     if (!p || p.hp <= 0) {
-      advanceBattleTurn(state);
-      return { ok: true };
+      advanceBattleTurn(state, animEvents);
+      return { ok: true, animEvents };
     }
 
     const st = computeStats(p);
@@ -845,7 +871,11 @@ window.PBLifeLogic = (() => {
       state.uniteGauge = Math.min(100, state.uniteGauge + gAdd);
       b.lastEffect = { type: 'boss_hit', dmg, isCrit, actorPid: pid };
       sound = isCrit ? 'crit' : 'hit';
-      addBattleLog(state, `⚔️ ${p.name} の攻撃！${isCrit ? '💥クリティカル！' : ''}${dmg} ダメージ！`);
+      addBattleLog(state, `⚔️ ${p.name} の体当たり攻撃！${isCrit ? '💥クリティカル！' : ''}${dmg} ダメージ！`);
+      animEvents.push({
+        kind: 'ram', actorType: 'player', actorPid: pid, target: 'boss',
+        dmg, isCrit, icon: '⚔️', label: `${p.name} の体当たり！`, sound
+      });
     } else if (actionType === 'guard') {
       p.buffs.guarding = true;
       const mpGain = Math.min(st.maxMp - p.mp, 8);
@@ -854,6 +884,10 @@ window.PBLifeLogic = (() => {
       b.lastEffect = { type: 'buff', actorPid: pid };
       sound = 'buff';
       addBattleLog(state, `🛡️ ${p.name} は防御態勢！被ダメ半減＆MP+${mpGain}回復！`);
+      animEvents.push({
+        kind: 'buff', actorType: 'player', actorPid: pid,
+        icon: '🛡️', label: `${p.name} は防御態勢！`, sound: 'buff'
+      });
     } else if (actionType === 'unite') {
       if (state.uniteGauge < 100) return { ok: false, msg: '連帯ゲージが足りません！' };
       state.uniteGauge = 0;
@@ -870,6 +904,10 @@ window.PBLifeLogic = (() => {
       b.lastEffect = { type: 'unite', dmg, actorPid: pid };
       sound = 'unite';
       addBattleLog(state, `🌟 全員合体技【国連アルティメット・ユニオンビーム】炸裂！！ボスに ${dmg} の超ダメージ＆全員回復！！`);
+      animEvents.push({
+        kind: 'unite', actorType: 'player', actorPid: pid, target: 'boss',
+        dmg, isCrit: true, icon: '🌟', label: '国連アルティメット・ユニオンビーム！！', sound: 'unite'
+      });
     } else if (actionType === 'skill') {
       const sk = D.getSkill(skillId);
       if (!sk) return { ok: false };
@@ -888,6 +926,12 @@ window.PBLifeLogic = (() => {
         b.lastEffect = { type: 'boss_hit', dmg, isCrit, actorPid: pid };
         sound = isCrit ? 'crit' : 'hit';
         addBattleLog(state, `${sk.icon} ${p.name} の【${sk.name}】！${isCrit ? '💥クリティカル！' : ''}${dmg} ダメージ！${sk.debuff ? '（ボス弱体化！）' : ''}`);
+        const isRamSkill = sk.id === 'plunger_strike' || sk.id === 'iai_slash' || sk.id === 'viking_rage';
+        animEvents.push({
+          kind: isRamSkill ? 'ram' : 'projectile',
+          actorType: 'player', actorPid: pid, target: 'boss',
+          dmg, isCrit, icon: sk.icon, label: `${p.name} の ${sk.name}！`, sound
+        });
       } else if (sk.type === 'heal_all' || sk.type === 'revive_heal' || sk.type === 'heal_and_buff') {
         const healAmt = Math.round(sk.power * st.healMult);
         for (const pl of state.players) {
@@ -907,6 +951,10 @@ window.PBLifeLogic = (() => {
         b.lastEffect = { type: 'heal', actorPid: pid };
         sound = 'heal';
         addBattleLog(state, `${sk.icon} ${p.name} の【${sk.name}】！味方全員を +${healAmt} 回復！`);
+        animEvents.push({
+          kind: 'heal', actorType: 'player', actorPid: pid, targetPid: 'all',
+          heal: healAmt, icon: sk.icon, label: `${p.name} の ${sk.name}！`, sound: 'heal'
+        });
       } else if (sk.type === 'buff_all') {
         for (const pl of state.players) {
           if (pl.hp <= 0) continue;
@@ -917,12 +965,16 @@ window.PBLifeLogic = (() => {
         b.lastEffect = { type: 'buff', actorPid: pid };
         sound = 'buff';
         addBattleLog(state, `${sk.icon} ${p.name} の【${sk.name}】！全員の${sk.stat === 'atk' ? '攻撃力' : '防御力'}アップ！`);
+        animEvents.push({
+          kind: 'buff', actorType: 'player', actorPid: pid,
+          icon: sk.icon, label: `${p.name} の ${sk.name}！`, sound: 'buff'
+        });
       }
     }
 
-    // Companion follow-ups!
+    // Companion follow-ups (each gets its own sequential animation step!)
     if (b.bossHp > 0 && actionType !== 'guard') {
-      triggerCompanionSupport(state, p);
+      triggerCompanionSupport(state, p, animEvents);
     }
 
     // Check victory
@@ -931,14 +983,14 @@ window.PBLifeLogic = (() => {
       b.winner = 'players';
       addBattleLog(state, `🎉 ラスボス【${b.bossName}】を撃破！！世界は救われた！！`);
       finalizeResult(state, true);
-      return { ok: true, sound: 'victory', finished: true };
+      return { ok: true, sound: 'victory', finished: true, animEvents };
     }
 
-    advanceBattleTurn(state);
-    return { ok: true, sound };
+    advanceBattleTurn(state, animEvents);
+    return { ok: true, sound, animEvents };
   }
 
-  function advanceBattleTurn(state) {
+  function advanceBattleTurn(state, animEvents) {
     const b = state.battle;
     // Find next alive player in this round
     let nextPid = b.actingPid + 1;
@@ -952,10 +1004,10 @@ window.PBLifeLogic = (() => {
     }
 
     // All players acted -> Boss Turn!
-    executeBossTurn(state);
+    executeBossTurn(state, animEvents);
   }
 
-  function executeBossTurn(state) {
+  function executeBossTurn(state, animEvents) {
     const b = state.battle;
     const bossData = D.getBoss(b.bossId);
     b.bossTurnCount++;
@@ -972,6 +1024,9 @@ window.PBLifeLogic = (() => {
     if (sk.type === 'self_buff') {
       b.bossShieldTurns = 2;
       addBattleLog(state, `💀 ${b.bossName} の【${sk.name}】！${sk.msg}`);
+      animEvents.push({
+        kind: 'boss_buff', icon: '🛡️', label: `${b.bossName} の ${sk.name}！`, sound: 'buff'
+      });
     } else if (sk.type === 'single') {
       const target = pick(alive);
       const tst = computeStats(target);
@@ -979,17 +1034,27 @@ window.PBLifeLogic = (() => {
       if (target.buffs.guarding) dmg = Math.max(4, Math.round(dmg * 0.45));
       target.hp = Math.max(0, target.hp - dmg);
       addBattleLog(state, `💀 ${b.bossName} の【${sk.name}】！${target.name} に ${dmg} ダメージ！${target.hp <= 0 ? '（戦闘不能！）' : ''}`);
+      animEvents.push({
+        kind: sk.name.includes('バイト') ? 'boss_ram' : 'boss_projectile',
+        targetPid: target.pid, dmg, icon: '🔴', label: `${b.bossName} の ${sk.name}！`, sound: 'bossRoar'
+      });
     } else {
-      // AOE or heavy_aoe or aoe_debuff
+      // AOE or heavy_aoe or aoe_debuff -> animate boss attack hitting all alive players!
       const dmgList = [];
+      const hits = [];
       for (const target of alive) {
         const tst = computeStats(target);
         let { dmg } = calcDamage(effBossAtk, tst.def, sk.mult, 0.06);
         if (target.buffs.guarding) dmg = Math.max(4, Math.round(dmg * 0.45));
         target.hp = Math.max(0, target.hp - dmg);
         dmgList.push(`${target.name}:${dmg}`);
+        hits.push({ pid: target.pid, dmg });
       }
       addBattleLog(state, `💀 ${b.bossName} の【${sk.name}】！全員に攻撃（${dmgList.join(' / ')}）`);
+      animEvents.push({
+        kind: 'boss_aoe', hits, icon: sk.type === 'heavy_aoe' ? '☄️' : '⚡',
+        label: `${b.bossName} の ${sk.name}！！`, sound: 'bossRoar'
+      });
     }
 
     // Tick buffs & MP natural regen

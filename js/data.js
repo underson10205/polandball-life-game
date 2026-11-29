@@ -382,139 +382,216 @@ window.PBLifeData = (() => {
     }
   ];
 
-  // World Map Size: 3400 x 1700
-  // Around-the-World Board: Europe -> (Sea/Air) -> Africa & Middle East -> Asia -> (Sea/Air) -> Americas -> Atlantic -> Final Boss!
-  // 4 Checkpoint Towns: [13 (Vienna), 29 (Cairo), 45 (Tokyo), 69 (New York UN HQ)], Final Boss: 75
-  const CHECKPOINT_TOWNS = [13, 29, 45, 69];
-  const BOSS_NODE_ID = 75;
+  // World Map Size: 4800 x 2400 (Momotetsu-style Around-the-World Map, ~180 tiles!)
+  // Builds smooth multi-tile segments between real world cities with Sea 🚢 and Air ✈️ intercontinental branches!
+  const WORLD_BOARD_BUILD = (() => {
+    const nodes = [];
+    const checkpoints = [];
 
-  const BOARD = [
-    // ==================== AREA 1: ヨーロッパ出発 (0..13) ====================
-    { id: 0,  x: 1790, y: 295, type: 'start', area: 1, label: '🚩 ワルシャワ\n世界一周スタート', next: [1] },
-    { id: 1,  x: 1690, y: 270, type: 'money', area: 1, amount: 450, next: [2] },
-    { id: 2,  x: 1585, y: 295, type: 'good',  area: 1, next: [3] },
-    { id: 3,  x: 1495, y: 355, type: 'ally',  area: 1, next: [4] },
-    { id: 4,  x: 1520, y: 455, type: 'branch', area: 1, label: '欧州分岐', branchLabels: ['🥐 西欧・観光ルート（安全＆お金）', '❄️ アルプス開拓ルート（宝箱＆仲間）'], next: [5, 9] },
+    function addNode(cfg) {
+      const id = nodes.length;
+      nodes.push({ id, next: [], ...cfg });
+      return id;
+    }
 
-    // Area 1 Branch A: Western Europe (5..8 -> 13)
-    { id: 5,  x: 1455, y: 540, type: 'money', area: 1, amount: 500, next: [6] },
-    { id: 6,  x: 1535, y: 595, type: 'good',  area: 1, next: [7] },
-    { id: 7,  x: 1630, y: 575, type: 'coop',  area: 1, next: [8] },
-    { id: 8,  x: 1705, y: 535, type: 'money', area: 1, amount: 500, next: [13] },
+    const AREA_PATTERNS = {
+      1: ['money', 'good', 'ally', 'money', 'bad', 'treasure', 'good', 'skill', 'coop'],
+      2: ['money', 'bad', 'good', 'ally', 'treasure', 'money', 'coop', 'bad', 'skill'],
+      3: ['money', 'good', 'treasure', 'bad', 'ally', 'money', 'skill', 'coop', 'good'],
+      4: ['money', 'ally', 'bad', 'treasure', 'coop', 'money', 'skill', 'good', 'bad']
+    };
+    let patCursor = 0;
 
-    // Area 1 Branch B: Alps & Central Europe (9..12 -> 13)
-    { id: 9,  x: 1620, y: 410, type: 'bad',      area: 1, next: [10] },
-    { id: 10, x: 1720, y: 380, type: 'treasure', area: 1, next: [11] },
-    { id: 11, x: 1830, y: 390, type: 'ally',     area: 1, next: [12] },
-    { id: 12, x: 1860, y: 465, type: 'skill',    area: 1, next: [13] },
+    // Connects fromId -> toPoint(x,y) with `steps` tiles (last tile gets endCfg)
+    function addSegment(fromId, toX, toY, steps, opts = {}) {
+      const start = nodes[fromId];
+      const {
+        area = 1,
+        travel = 'land',
+        curve = 0, // perpendicular curve offset
+        endType = null,
+        endLabel = null,
+        endCity = null,
+        townTier = null,
+        branchLabels = null,
+        patternOverride = null
+      } = opts;
 
-    // Checkpoint 1: Vienna
-    { id: 13, x: 1775, y: 500, type: 'town', area: 1, townTier: 1, label: '🏘️ ウィーン市場\nチェックポイント①', next: [14] },
+      const dx = toX - start.x;
+      const dy = toY - start.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
 
-    // ==================== 大陸間移動①: ヨーロッパ → アフリカ・中東 (14..22) ====================
-    { id: 14, x: 1780, y: 590, type: 'branch', area: 2, label: '大陸移動①\n航路 or 空路', branchLabels: ['🚢 地中海・航路（安全・貿易で大金＆仲間）', '✈️ 欧州直行・空路（近道＆レア宝箱！乱気流注意）'], next: [15, 20] },
+      let prevId = fromId;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const arc = Math.sin(t * Math.PI) * curve;
+        const x = Math.round(start.x + dx * t + nx * arc);
+        const y = Math.round(start.y + dy * t + ny * arc);
+        const isLast = i === steps;
 
-    // Sea Route: Mediterranean Sea (15..19 -> 23)
-    { id: 15, x: 1680, y: 650, type: 'money', area: 2, travel: 'sea', amount: 600, next: [16] },
-    { id: 16, x: 1575, y: 720, type: 'good',  area: 2, travel: 'sea', next: [17] },
-    { id: 17, x: 1515, y: 830, type: 'ally',  area: 2, travel: 'sea', next: [18] },
-    { id: 18, x: 1555, y: 945, type: 'money', area: 2, travel: 'sea', amount: 700, next: [19] },
-    { id: 19, x: 1650, y: 1030, type: 'coop', area: 2, travel: 'sea', next: [23] },
+        let type;
+        if (isLast && endType) {
+          type = endType;
+        } else {
+          const pat = patternOverride || AREA_PATTERNS[area] || AREA_PATTERNS[1];
+          type = pat[patCursor++ % pat.length];
+        }
 
-    // Air Route: Direct Flight over Mediterranean (20..22 -> 23) — 2 steps shorter!
-    { id: 20, x: 1795, y: 700, type: 'bad',      area: 2, travel: 'air', next: [21] },
-    { id: 21, x: 1775, y: 835, type: 'treasure', area: 2, travel: 'air', next: [22] },
-    { id: 22, x: 1755, y: 960, type: 'skill',    area: 2, travel: 'air', next: [23] },
+        const nodeCfg = {
+          x,
+          y,
+          type,
+          area,
+          travel,
+          amount: type === 'money' ? (380 + area * 180) : undefined
+        };
+        if (isLast) {
+          if (endLabel) nodeCfg.label = endLabel;
+          if (endCity) nodeCfg.city = endCity;
+          if (townTier) nodeCfg.townTier = townTier;
+          if (branchLabels) nodeCfg.branchLabels = branchLabels;
+        }
+        const nid = addNode(nodeCfg);
+        nodes[prevId].next.push(nid);
+        prevId = nid;
+      }
+      return prevId;
+    }
 
-    // ==================== AREA 2: アフリカ＆中東縦断 (23..29) ====================
-    { id: 23, x: 1750, y: 1110, type: 'good',  area: 2, label: 'サハラ縦断', next: [24] },
-    { id: 24, x: 1845, y: 1210, type: 'money', area: 2, amount: 650, next: [25] },
-    { id: 25, x: 1965, y: 1175, type: 'bad',   area: 2, next: [26] },
-    { id: 26, x: 2030, y: 1065, type: 'ally',  area: 2, next: [27] },
-    { id: 27, x: 2045, y: 945,  type: 'treasure', area: 2, next: [28] },
-    { id: 28, x: 2010, y: 835,  type: 'money', area: 2, amount: 750, next: [29] },
+    // Connects fromId to an existing targetId with intermediate tiles
+    function connectToExisting(fromId, targetId, steps, opts = {}) {
+      const target = nodes[targetId];
+      if (steps <= 1) {
+        nodes[fromId].next.push(targetId);
+        return targetId;
+      }
+      const start = nodes[fromId];
+      const { area = 1, travel = 'land', curve = 0, patternOverride = null } = opts;
+      const dx = target.x - start.x;
+      const dy = target.y - start.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
 
-    // Checkpoint 2: Cairo / Middle East Bazaar
-    { id: 29, x: 1975, y: 720, type: 'town', area: 2, townTier: 2, label: '🏜️ カイロ＆中東市場\nチェックポイント②', next: [30] },
+      let prevId = fromId;
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const arc = Math.sin(t * Math.PI) * curve;
+        const x = Math.round(start.x + dx * t + nx * arc);
+        const y = Math.round(start.y + dy * t + ny * arc);
+        const pat = patternOverride || AREA_PATTERNS[area] || AREA_PATTERNS[1];
+        const type = pat[patCursor++ % pat.length];
+        const nid = addNode({
+          x, y, type, area, travel,
+          amount: type === 'money' ? (380 + area * 180) : undefined
+        });
+        nodes[prevId].next.push(nid);
+        prevId = nid;
+      }
+      nodes[prevId].next.push(targetId);
+      return targetId;
+    }
 
-    // ==================== AREA 3: アジア＆シルクロード大横断 (30..45) ====================
-    { id: 30, x: 2100, y: 675, type: 'money', area: 3, amount: 700, next: [31] },
-    { id: 31, x: 2225, y: 635, type: 'good',  area: 3, next: [32] },
-    { id: 32, x: 2345, y: 580, type: 'branch', area: 3, label: 'アジア分岐', branchLabels: ['🐫 北方シルクロード（スキル＆宝箱）', '🐘 南アジア・モンスーン航路（大金＆協力）'], next: [33, 38] },
+    // ==================== 1. EUROPE (Warsaw -> Berlin -> London -> Paris -> Madrid -> Rome -> Vienna) ====================
+    const warsaw = addNode({ x: 2560, y: 420, type: 'start', area: 1, city: 'ワルシャワ', label: '🚩 ワルシャワ\n世界一周スタート' });
+    const berlin = addSegment(warsaw, 2390, 410, 4, { area: 1, endType: 'money', endCity: 'ベルリン' });
+    const london = addSegment(berlin, 2170, 420, 5, { area: 1, curve: -35, endType: 'ally', endCity: 'ロンドン' });
+    const paris = addSegment(london, 2195, 555, 4, { area: 1, endType: 'branch', endCity: 'パリ', endLabel: 'パリ分岐', branchLabels: ['🥐 西欧・イベリア観光ルート（安全＆お金）', '🏔️ アルプス・スイス縦断ルート（宝箱＆スキル）'] });
 
-    // Asia Branch A: Northern Silk Road (33..37 -> 43)
-    { id: 33, x: 2425, y: 465, type: 'bad',      area: 3, next: [34] },
-    { id: 34, x: 2540, y: 390, type: 'skill',    area: 3, next: [35] },
-    { id: 35, x: 2675, y: 370, type: 'treasure', area: 3, next: [36] },
-    { id: 36, x: 2800, y: 400, type: 'ally',     area: 3, next: [37] },
-    { id: 37, x: 2910, y: 430, type: 'good',     area: 3, next: [43] },
+    // Branch 1A: Paris -> Madrid -> Rome -> Vienna
+    const madrid = addSegment(paris, 2060, 710, 5, { area: 1, curve: -25, endType: 'money', endCity: 'マドリード', patternOverride: ['money', 'good', 'coop', 'money'] });
+    const rome = addSegment(madrid, 2350, 745, 6, { area: 1, curve: 35, endType: 'ally', endCity: 'ローマ' });
+    const vienna = addSegment(rome, 2495, 580, 5, { area: 1, endType: 'town', townTier: 1, endCity: 'ウィーン', endLabel: '🏘️ ウィーン\nチェックポイント①' });
+    checkpoints.push(vienna);
 
-    // Asia Branch B: India & Southeast Asia (38..42 -> 43)
-    { id: 38, x: 2450, y: 690, type: 'money', area: 3, amount: 750, next: [39] },
-    { id: 39, x: 2565, y: 775, type: 'good',  area: 3, next: [40] },
-    { id: 40, x: 2695, y: 785, type: 'coop',  area: 3, next: [41] },
-    { id: 41, x: 2815, y: 715, type: 'bad',   area: 3, next: [42] },
-    { id: 42, x: 2915, y: 615, type: 'money', area: 3, amount: 850, next: [43] },
+    // Branch 1B: Paris -> Zurich -> Vienna
+    const zurich = addSegment(paris, 2335, 560, 4, { area: 1, endType: 'treasure', endCity: 'チューリッヒ', patternOverride: ['bad', 'treasure', 'skill', 'ally'] });
+    connectToExisting(zurich, vienna, 5, { area: 1, curve: -25, patternOverride: ['skill', 'good', 'bad', 'money'] });
 
-    // East Asia -> Checkpoint 3: Tokyo
-    { id: 43, x: 2985, y: 515, type: 'good',  area: 3, next: [44] },
-    { id: 44, x: 3065, y: 445, type: 'ally',  area: 3, next: [45] },
-    { id: 45, x: 3130, y: 550, type: 'town',  area: 3, townTier: 2, label: '🗼 トキオ都市\nチェックポイント③', next: [46] },
+    // ==================== 2. INTERCONTINENTAL ①: EUROPE -> AFRICA (Sea vs Air) ====================
+    const athens = addSegment(vienna, 2610, 760, 5, { area: 2, endType: 'branch', endCity: 'アテネ港/空港', endLabel: '大陸移動①\n航路 or 空路', branchLabels: ['🚢 地中海フェリー航路（安全・貿易で大金＆仲間）', '✈️ 欧州直行ジェット空路（近道＆レア宝箱！乱気流注意）'] });
 
-    // ==================== 大陸間移動②: アジア → 南北アメリカ（大洋横断！）(46..57) ====================
-    { id: 46, x: 3105, y: 690, type: 'branch', area: 4, label: '大陸移動②\n航路 or 空路', branchLabels: ['🚢 オセアニア＆南太平洋航路（大金＆最強仲間！）', '✈️ 太平洋ジェット空路（超近道＆宝箱・スキル！）'], next: [47, 54] },
+    // Sea Route: Athens -> Tunis -> Lagos -> Nairobi -> Cairo
+    const tunis = addSegment(athens, 2295, 920, 6, { area: 2, travel: 'sea', curve: -30, endType: 'money', endCity: 'チュニス港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
+    const nairobi = addSegment(tunis, 2670, 1480, 10, { area: 2, travel: 'land', curve: -95, endType: 'ally', endCity: 'ナイロビ' });
+    const cairo = addSegment(nairobi, 2740, 995, 8, { area: 2, travel: 'land', curve: 55, endType: 'town', townTier: 2, endCity: 'カイロ', endLabel: '🏜️ カイロ\nチェックポイント②' });
+    checkpoints.push(cairo);
 
-    // Sea Route: Oceania -> South Pacific -> South America (47..53 -> 58)
-    { id: 47, x: 3035, y: 840,  type: 'money',    area: 4, travel: 'sea', amount: 850, next: [48] },
-    { id: 48, x: 2960, y: 1010, type: 'good',     area: 4, travel: 'sea', next: [49] },
-    { id: 49, x: 2920, y: 1185, type: 'ally',     area: 4, travel: 'sea', label: 'シドニー港', next: [50] },
-    { id: 50, x: 2730, y: 1320, type: 'money',    area: 4, travel: 'sea', amount: 1000, next: [51] },
-    { id: 51, x: 2420, y: 1445, type: 'coop',     area: 4, travel: 'sea', next: [52] },
-    { id: 52, x: 1850, y: 1500, type: 'treasure', area: 4, travel: 'sea', next: [53] },
-    { id: 53, x: 1280, y: 1445, type: 'money',    area: 4, travel: 'sea', amount: 1100, next: [58] },
+    // Air Route: Athens -> Cairo Direct Flight (much shorter!)
+    connectToExisting(athens, cairo, 6, { area: 2, travel: 'air', curve: 35, patternOverride: ['bad', 'treasure', 'skill', 'bad', 'good'] });
 
-    // Air Route: High-Speed Trans-Pacific Jet (54..57 -> 58) — 3 steps shorter!
-    { id: 54, x: 2780, y: 920,  type: 'bad',      area: 4, travel: 'air', next: [55] },
-    { id: 55, x: 2280, y: 1060, type: 'skill',    area: 4, travel: 'air', next: [56] },
-    { id: 56, x: 1700, y: 1210, type: 'treasure', area: 4, travel: 'air', next: [57] },
-    { id: 57, x: 1220, y: 1260, type: 'bad',      area: 4, travel: 'air', next: [58] },
+    // ==================== 3. MIDDLE EAST & ASIA (Cairo -> Dubai -> Mumbai -> Bangkok -> Beijing -> Seoul -> Tokyo) ====================
+    const dubai = addSegment(cairo, 3070, 1050, 6, { area: 2, endType: 'money', endCity: 'ドバイ' });
+    const mumbai = addSegment(dubai, 3405, 1140, 7, { area: 3, curve: 35, endType: 'town', townTier: 2, endCity: 'ムンバイ', endLabel: '🕌 ムンバイ\nチェックポイント③' });
+    checkpoints.push(mumbai);
 
-    // ==================== AREA 4: 南北アメリカ大縦断 (58..69) ====================
-    { id: 58, x: 960, y: 1340, type: 'good',  area: 4, label: '南米上陸', next: [59] },
-    { id: 59, x: 850, y: 1200, type: 'money', area: 4, amount: 900, next: [60] },
-    { id: 60, x: 910, y: 1050, type: 'ally',  area: 4, next: [61] },
-    { id: 61, x: 785, y: 925,  type: 'bad',   area: 4, next: [62] },
-    { id: 62, x: 675, y: 790,  type: 'coop',  area: 4, next: [63] },
-    { id: 63, x: 545, y: 670,  type: 'money', area: 4, amount: 950, next: [64] },
-    { id: 64, x: 425, y: 540,  type: 'treasure', area: 4, label: '西海岸', next: [65] },
-    { id: 65, x: 470, y: 405,  type: 'good',  area: 4, next: [66] },
-    { id: 66, x: 595, y: 345,  type: 'skill', area: 4, next: [67] },
-    { id: 67, x: 725, y: 355,  type: 'bad',   area: 4, next: [68] },
-    { id: 68, x: 845, y: 395,  type: 'money', area: 4, amount: 1100, next: [69] },
+    const asiaSplit = addSegment(mumbai, 3555, 1040, 4, { area: 3, endType: 'branch', endCity: 'デリー', endLabel: 'アジア分岐', branchLabels: ['🐫 北方シルクロード（北京・ソウル経由：スキル＆宝箱）', '🌴 東南アジア・モンスーン航路（バンコク・シンガポール経由：大金＆協力）'] });
 
-    // Checkpoint 4: New York UN Headquarters (Final Prep!)
-    { id: 69, x: 955, y: 450, type: 'town', area: 4, townTier: 3, label: '🗽 ニューヨーク国連本部\n最終準備拠点', next: [70] },
+    // Asia North: Delhi -> Beijing -> Seoul -> Tokyo
+    const beijing = addSegment(asiaSplit, 3960, 745, 8, { area: 3, curve: -50, endType: 'treasure', endCity: '北京' });
+    const seoul = addSegment(beijing, 4185, 800, 5, { area: 3, endType: 'ally', endCity: 'ソウル' });
+    const tokyo = addSegment(seoul, 4410, 860, 5, { area: 3, travel: 'sea', endType: 'town', townTier: 2, endCity: '東京', endLabel: '🗼 東京\nチェックポイント④' });
+    checkpoints.push(tokyo);
 
-    // ==================== FINAL APPROACH: 大西洋横断 → ラスボス城 (70..75) ====================
-    { id: 70, x: 1075, y: 440, type: 'coop',     area: 4, travel: 'sea', next: [71] },
-    { id: 71, x: 1165, y: 410, type: 'treasure', area: 4, travel: 'sea', next: [72] },
-    { id: 72, x: 1235, y: 375, type: 'good',     area: 4, travel: 'sea', next: [73] },
-    { id: 73, x: 1295, y: 335, type: 'ally',     area: 4, travel: 'sea', next: [74] },
-    { id: 74, x: 1345, y: 280, type: 'coop',     area: 4, travel: 'air', next: [75] },
-    { id: 75, x: 1335, y: 185, type: 'boss',     area: 4, label: '💀 ラスボス城\n地球防衛最終決戦', next: [] }
-  ];
+    // Asia South: Delhi -> Bangkok -> Singapore -> Tokyo
+    const bangkok = addSegment(asiaSplit, 3770, 1210, 6, { area: 3, endType: 'money', endCity: 'バンコク', patternOverride: ['money', 'good', 'coop', 'money'] });
+    const singapore = addSegment(bangkok, 3890, 1410, 5, { area: 3, travel: 'sea', endType: 'coop', endCity: 'シンガポール' });
+    connectToExisting(singapore, tokyo, 9, { area: 3, travel: 'sea', curve: 60, patternOverride: ['money', 'good', 'ally', 'bad', 'money', 'treasure'] });
+
+    // ==================== 4. INTERCONTINENTAL ②: ASIA -> AMERICAS (Pacific Sea/Oceania vs Pacific Jet Air) ====================
+    const pacificSplit = addSegment(tokyo, 4400, 1010, 3, { area: 4, endType: 'branch', endCity: '横浜港/羽田空港', endLabel: '大陸移動②\n航路 or 空路', branchLabels: ['🚢 オセアニア・シドニー経由 南太平洋航路（大金＆最強仲間！）', '✈️ 太平洋ジェット空路（ホノルル経由：超近道＆宝箱・スキル！）'] });
+
+    // Sea Route: Tokyo -> Sydney -> South Pacific -> Buenos Aires -> Rio
+    const sydney = addSegment(pacificSplit, 4255, 1790, 10, { area: 4, travel: 'sea', curve: 45, endType: 'ally', endCity: 'シドニー港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
+    const southPac = addSegment(sydney, 2900, 2110, 10, { area: 4, travel: 'sea', curve: 60, endType: 'treasure', endCity: '南太平洋航路' });
+    const buenos = addSegment(southPac, 1340, 1980, 10, { area: 4, travel: 'sea', curve: 55, endType: 'money', endCity: 'ブエノスアイレス' });
+    const rio = addSegment(buenos, 1525, 1650, 6, { area: 4, travel: 'land', endType: 'town', townTier: 3, endCity: 'リオデジャネイロ', endLabel: '🌴 リオデジャネイロ\nチェックポイント⑤' });
+    checkpoints.push(rio);
+
+    // Air Route: Tokyo -> Honolulu -> Rio (much faster!)
+    const honolulu = addSegment(pacificSplit, 3050, 1370, 7, { area: 4, travel: 'air', curve: -40, endType: 'skill', endCity: 'ホノルル空港', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
+    connectToExisting(honolulu, rio, 8, { area: 4, travel: 'air', curve: 45, patternOverride: ['treasure', 'bad', 'good', 'ally', 'money'] });
+
+    // ==================== 5. AMERICAS NORTHBOUND (Rio -> Mexico City -> Los Angeles -> Chicago -> New York UN HQ) ====================
+    const mexico = addSegment(rio, 915, 1140, 9, { area: 4, curve: -65, endType: 'money', endCity: 'メキシコシティ' });
+    const la = addSegment(mexico, 620, 860, 6, { area: 4, endType: 'treasure', endCity: 'ロサンゼルス' });
+    const chicago = addSegment(la, 945, 650, 6, { area: 4, curve: -30, endType: 'ally', endCity: 'シカゴ' });
+    const newYork = addSegment(chicago, 1275, 695, 5, { area: 4, endType: 'town', townTier: 3, endCity: 'ニューヨーク', endLabel: '🗽 ニューヨーク国連本部\n最終準備拠点⑥' });
+    checkpoints.push(newYork);
+
+    // ==================== 6. FINAL ATLANTIC CROSSING -> BOSS CASTLE (Sea vs Air) ====================
+    const atlanticSplit = addSegment(newYork, 1430, 650, 3, { area: 4, endType: 'branch', endCity: '大西洋前線', endLabel: '最終進撃！\n航路 or 空路', branchLabels: ['🚢 大西洋・連合艦隊ルート（全員強化＆宝箱）', '✈️ 北極圏・超音速空路（最短でラスボス城へ突入！）'] });
+
+    const bossNode = addNode({ x: 1965, y: 270, type: 'boss', area: 4, city: 'ラスボス城', label: '💀 ラスボス城\n地球防衛最終決戦' });
+
+    // Sea final route
+    const azores = addSegment(atlanticSplit, 1790, 560, 5, { area: 4, travel: 'sea', endType: 'coop', endCity: '大西洋基地', patternOverride: ['coop', 'treasure', 'ally', 'good'] });
+    connectToExisting(azores, bossNode, 5, { area: 4, travel: 'sea', curve: 25, patternOverride: ['treasure', 'coop', 'ally', 'good'] });
+
+    // Air final route (shorter!)
+    const reykjavik = addSegment(atlanticSplit, 1650, 345, 4, { area: 4, travel: 'air', curve: -30, endType: 'skill', endCity: 'レイキャビク', patternOverride: ['bad', 'skill', 'treasure'] });
+    connectToExisting(reykjavik, bossNode, 3, { area: 4, travel: 'air', patternOverride: ['coop', 'good'] });
+
+    return { nodes, checkpoints, bossNode };
+  })();
+
+  const BOARD = WORLD_BOARD_BUILD.nodes;
+  const CHECKPOINT_TOWNS = WORLD_BOARD_BUILD.checkpoints;
+  const BOSS_NODE_ID = WORLD_BOARD_BUILD.bossNode;
 
   const NODE_META = {
     start:    { icon: '🚩', color: '#22c55e', name: 'スタート' },
-    money:    { icon: '💰', color: '#f59e0b', name: '世界経済マス' },
-    good:     { icon: '✨', color: '#38bdf8', name: '良いイベント' },
+    money:    { icon: '💰', color: '#2563eb', name: '世界経済マス' },
+    good:     { icon: '✨', color: '#0ea5e9', name: '良いイベント' },
     bad:      { icon: '⚡', color: '#ef4444', name: '悪いイベント' },
     ally:     { icon: '🤝', color: '#ec4899', name: '仲間加入' },
     treasure: { icon: '🎁', color: '#a855f7', name: '宝箱マス' },
     skill:    { icon: '📘', color: '#6366f1', name: 'スキル習得' },
     branch:   { icon: '🔀', color: '#14b8a6', name: 'ルート分岐' },
     coop:     { icon: '🌐', color: '#10b981', name: '協力イベント' },
-    town:     { icon: '🏘️', color: '#f97316', name: 'チェックポイントの町' },
+    town:     { icon: '🏘️', color: '#f97316', name: 'チェックポイント都市' },
     boss:     { icon: '💀', color: '#991b1b', name: 'ラスボス城' }
   };
 
