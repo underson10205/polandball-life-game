@@ -8,8 +8,9 @@
   const Sfx = window.PBAudio;
 
   // Lobby state (synced from Host to Guests)
-  let lobbyMode = null; // 'solo' | 'host' | 'guest'
+  let lobbyMode = null; // 'solo' (same-device 1-4P + CPU) | 'host' | 'guest'
   let myPid = 0;
+  let editingPid = 0; // Which slot's country is currently being edited in same-device mode
   let lobbySlots = []; // [{ pid, name, countryId, isCpu, connected }]
   let selectedBossId = 'random';
 
@@ -47,7 +48,8 @@
   function renderCountryGrid() {
     const grid = $('country-grid');
     grid.innerHTML = '';
-    const mySlot = lobbySlots.find(s => s.pid === myPid);
+    const targetPid = lobbyMode === 'solo' ? editingPid : myPid;
+    const mySlot = lobbySlots.find(s => s.pid === targetPid) || lobbySlots[0];
     const chosenId = mySlot ? mySlot.countryId : 'poland';
 
     for (const c of D.COUNTRIES) {
@@ -69,7 +71,7 @@
         if (lobbyMode === 'guest') {
           Net.sendToHost({ type: 'pick_country', countryId: c.id });
         } else {
-          const slot = lobbySlots.find(s => s.pid === myPid);
+          const slot = lobbySlots.find(s => s.pid === targetPid);
           if (slot) slot.countryId = c.id;
           broadcastLobby();
           renderLobbyRoom();
@@ -81,22 +83,29 @@
 
   function renderLobbyRoom() {
     const isHostSide = lobbyMode === 'solo' || lobbyMode === 'host';
+    $('btn-add-human').classList.toggle('hidden', lobbyMode !== 'solo' || lobbySlots.length >= 4);
     $('btn-add-cpu').classList.toggle('hidden', !isHostSide || lobbySlots.length >= 4);
     $('btn-start-game').classList.toggle('hidden', !isHostSide);
     $('boss-select-wrap').classList.toggle('hidden', !isHostSide);
+
+    if (lobbyMode === 'solo' && !lobbySlots.some(s => s.pid === editingPid)) {
+      editingPid = 0;
+    }
 
     const list = $('lobby-slots');
     list.innerHTML = '';
     for (const s of lobbySlots) {
       const c = D.getCountry(s.countryId);
       const div = document.createElement('div');
-      div.className = 'slot-card' + (s.pid === myPid ? ' me' : '');
+      const isSelected = lobbyMode === 'solo' ? (s.pid === editingPid) : (s.pid === myPid);
+      div.className = 'slot-card' + (isSelected ? ' me' : '');
+      if (lobbyMode === 'solo') div.style.cursor = 'pointer';
       const cv = document.createElement('canvas');
       cv.width = 76;
       cv.height = 76;
       R.renderBallToCanvas(cv, c.ballId, 'happy', 0);
 
-      const badge = s.isCpu ? '🤖 CPU' : (s.pid === 0 ? '👑 ホスト' : '🌐 オンライン');
+      const badge = s.isCpu ? '🤖 CPU' : (lobbyMode === 'solo' ? '👤 プレイヤー' : (s.pid === 0 ? '👑 ホスト' : '📱 接続済'));
       div.innerHTML = `
         <div class="slot-info">
           <div class="slot-name">${s.pid + 1}P: ${escapeHtml(s.name)} <small>(${badge})</small></div>
@@ -105,7 +114,16 @@
       `;
       div.prepend(cv);
 
-      if (isHostSide && s.isCpu) {
+      if (lobbyMode === 'solo') {
+        div.addEventListener('click', (e) => {
+          if (e.target.tagName === 'BUTTON') return;
+          Sfx.click();
+          editingPid = s.pid;
+          renderLobbyRoom();
+        });
+      }
+
+      if (isHostSide && (s.isCpu || (lobbyMode === 'solo' && s.pid > 0))) {
         const rmBtn = document.createElement('button');
         rmBtn.className = 'btn xs danger';
         rmBtn.textContent = '削除';
@@ -155,16 +173,16 @@
     Sfx.click();
     lobbyMode = 'solo';
     myPid = 0;
+    editingPid = 0;
     const myName = $('input-player-name').value.trim() || 'プレイヤー1';
     lobbySlots = [
       { pid: 0, name: myName, countryId: 'poland', isCpu: false, connected: true },
-      { pid: 1, name: 'CPU日本', countryId: 'japan', isCpu: true, connected: true },
-      { pid: 2, name: 'CPUアメリカ', countryId: 'usa', isCpu: true, connected: true }
+      { pid: 1, name: 'プレイヤー2', countryId: 'japan', isCpu: false, connected: true }
     ];
     $('lobby-entry').classList.add('hidden');
     $('lobby-room').classList.remove('hidden');
     $('room-invite-box').classList.add('hidden');
-    $('room-status-text').textContent = 'ソロ協力モード（CPUの人数は自由に変更できます）';
+    $('room-status-text').textContent = '1台の端末で遊ぶモード：メンバーを選んで右から国を決められます（CPU追加もOK！）';
     renderLobbyRoom();
   }
 
@@ -227,6 +245,25 @@
     const u = new URL(window.location.href);
     u.searchParams.set('room', code);
     return u.toString();
+  }
+
+  function addHumanSlot() {
+    if (lobbyMode !== 'solo' || lobbySlots.length >= 4) return;
+    Sfx.click();
+    const usedIds = new Set(lobbySlots.map(s => s.countryId));
+    const avail = D.COUNTRIES.find(c => !usedIds.has(c.id)) || D.COUNTRIES[lobbySlots.length % D.COUNTRIES.length];
+    let nextPid = 0;
+    while (lobbySlots.some(s => s.pid === nextPid)) nextPid++;
+    lobbySlots.push({
+      pid: nextPid,
+      name: `プレイヤー${nextPid + 1}`,
+      countryId: avail.id,
+      isCpu: false,
+      connected: true
+    });
+    lobbySlots.sort((a, b) => a.pid - b.pid);
+    editingPid = nextPid;
+    renderLobbyRoom();
   }
 
   function addCpuSlot() {
@@ -366,6 +403,11 @@
     if (!gameState) return;
     if (lobbyMode === 'guest') {
       Net.sendToHost({ type: 'action', pid: myPid, action, payload });
+    } else if (lobbyMode === 'solo') {
+      const pid = gameState.phase === 'battle'
+        ? (gameState.battle ? gameState.battle.actingPid : 0)
+        : gameState.activePid;
+      handlePlayerAction(pid, action, payload);
     } else {
       handlePlayerAction(myPid, action, payload);
     }
@@ -569,7 +611,7 @@
 
     // Turn Banner & Dice Action
     const active = st.players[st.activePid];
-    const isMyTurn = active && active.pid === myPid && !active.isCpu;
+    const isMyTurn = active && !active.isCpu && (lobbyMode === 'solo' || active.pid === myPid);
     const ac = D.getCountry(active.countryId);
     $('turn-banner-text').textContent = `${ac.flag} ${active.name} のターン${st.lastDice ? `（🎲 ${st.lastDice}）` : ''}`;
 
@@ -840,7 +882,7 @@
     // Command Box
     const cmdBox = $('battle-command-box');
     const acting = st.players[b.actingPid];
-    const isMyCmd = acting && acting.pid === myPid && !acting.isCpu && !b.winner;
+    const isMyCmd = acting && !acting.isCpu && !b.winner && (lobbyMode === 'solo' || acting.pid === myPid);
     if (!isMyCmd) {
       cmdBox.innerHTML = `<div style="font-weight:900;color:#fde047;">⏳ ${escapeHtml(acting?.name || '')} の行動を待っています...</div>`;
       return;
@@ -920,6 +962,7 @@
     $('btn-mode-solo').onclick = enterSoloMode;
     $('btn-mode-host').onclick = enterHostMode;
     $('btn-mode-join').onclick = enterJoinMode;
+    $('btn-add-human').onclick = addHumanSlot;
     $('btn-add-cpu').onclick = addCpuSlot;
     $('btn-leave-room').onclick = leaveRoom;
     $('btn-start-game').onclick = startGameFromLobby;

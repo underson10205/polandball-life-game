@@ -16,33 +16,33 @@
       <header class="hero-header">
         <div class="hero-balls" id="hero-balls"></div>
         <div class="hero-title-wrap">
-          <span class="hero-badge">最大4人 オンライン協力すごろくRPG</span>
+          <span class="hero-badge">最大4人 親子・家族で協力すごろくRPG</span>
           <h1>🌍 ポーランドボール 人生ゲーム</h1>
-          <p class="hero-sub">サイコロを振って徒歩で行進！仲間・装備・スキルを集め、最後に待つラスボスを全員で協力して倒せ！</p>
+          <p class="hero-sub">サイコロを振って徒歩で行進！仲間・装備・スキルを集め、最後に待つラスボスをみんなで協力して倒せ！</p>
         </div>
       </header>
 
       <!-- Mode Selector (before entering a room) -->
       <section id="lobby-entry" class="card-panel">
         <div class="name-row">
-          <label for="input-player-name">あなたのプレイヤー名</label>
+          <label for="input-player-name">1Pのプレイヤー名</label>
           <input id="input-player-name" type="text" maxlength="12" placeholder="例：ポーランド太郎" value="プレイヤー1" />
         </div>
 
         <div class="mode-grid">
           <button id="btn-mode-solo" class="mode-btn primary">
-            <span class="mode-ico">🎮</span>
-            <strong>1人で遊ぶ（＋CPU協力）</strong>
-            <small>すぐに始めてCPUと一緒に冒険＆テストプレイ</small>
+            <span class="mode-ico">👨‍👩‍👧‍👦</span>
+            <strong>1台の端末で遊ぶ（1〜4人）</strong>
+            <small>1人＋CPUでも、タブレット等を交代で回しても遊べます</small>
           </button>
           <button id="btn-mode-host" class="mode-btn accent">
-            <span class="mode-ico">🌐</span>
-            <strong>オンライン部屋を作る</strong>
-            <small>ルーム番号・QRコードで最大4人の友達を招待</small>
+            <span class="mode-ico">📱</span>
+            <strong>別々の端末で遊ぶ（部屋を作る）</strong>
+            <small>QRコード・4桁番号で近くのスマホやタブレットと接続</small>
           </button>
           <div class="mode-btn join-box">
             <span class="mode-ico">🔑</span>
-            <strong>友達の部屋に参加</strong>
+            <strong>作った部屋に参加する</strong>
             <div class="join-input-row">
               <input id="input-room-code" type="text" inputmode="numeric" maxlength="6" placeholder="4桁コード" />
               <button id="btn-mode-join" class="btn sm primary">参加</button>
@@ -84,7 +84,10 @@
           <div class="card-panel">
             <div class="panel-head">
               <h3>👥 参加メンバー（最大4人）</h3>
-              <button id="btn-add-cpu" class="btn sm secondary">+ 🤖 CPU追加</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btn-add-human" class="btn sm primary hidden">+ 👤 プレイヤー追加</button>
+                <button id="btn-add-cpu" class="btn sm secondary">+ 🤖 CPU追加</button>
+              </div>
             </div>
             <div id="lobby-slots" class="slots-list"></div>
           </div>
