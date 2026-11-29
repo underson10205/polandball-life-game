@@ -29,7 +29,7 @@ window.PBLifeLogic = (() => {
       companions: [],
       equip: { weapon: null, armor: null, accessory: null },
       skills: [c.startSkill],
-      expressTickets: 2,
+      expressTickets: 0,
       skipTurns: 0,
       waitingAtTown: null,
       buffs: { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false },

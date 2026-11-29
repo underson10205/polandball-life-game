@@ -775,7 +775,6 @@
           <span>💧 ${p.mp}/${stats.maxMp}</span>
           <span>⚔️ ${stats.atk}</span>
           <span>🛡️ ${stats.def}</span>
-          <span>🚄×${p.expressTickets || 0}</span>
         </div>
         <div class="p-tags-row">
           ${waitTag}
@@ -805,14 +804,6 @@
         btn.textContent = active.waitingAtTown !== null ? '🏘️ 町で待機行動する' : '🎲 サイコロを振る！';
         btn.addEventListener('click', () => dispatchAction('roll', { useExpress: false }));
         actArea.appendChild(btn);
-
-        if (active.waitingAtTown === null && (active.expressTickets || 0) > 0) {
-          const exBtn = document.createElement('button');
-          exBtn.className = 'btn accent';
-          exBtn.textContent = `🚄 特急 2個振り (残${active.expressTickets})`;
-          exBtn.addEventListener('click', () => dispatchAction('roll', { useExpress: true }));
-          actArea.appendChild(exBtn);
-        }
       } else {
         actArea.innerHTML = `<span style="color:#cbd5e1;font-weight:800;">${active.isCpu ? '🤖 CPU思考中...' : '相手の操作を待機中...'}</span>`;
       }
@@ -916,7 +907,7 @@
       <div class="shop-tabs">
         <button class="shop-tab ${activeTab === 'companion' ? 'active' : ''}" data-tab="companion">🤝 仲間 (${p.companions.length}人)</button>
         <button class="shop-tab ${activeTab === 'equipment' ? 'active' : ''}" data-tab="equipment">🛡️ 装備</button>
-        <button class="shop-tab ${activeTab === 'skill' ? 'active' : ''}" data-tab="skill">📘 スキル・特急</button>
+        <button class="shop-tab ${activeTab === 'skill' ? 'active' : ''}" data-tab="skill">📘 スキル</button>
         <button class="shop-tab ${activeTab === 'oda' ? 'active' : ''}" data-tab="oda">💝 ODA支援</button>
       </div>
       <div id="shop-items-grid" class="shop-grid"></div>
@@ -1010,19 +1001,6 @@
         el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'skill', itemId: sid });
         grid.appendChild(el);
       }
-      const priceEx = L.getItemPrice(p, 320);
-      const exCard = document.createElement('div');
-      exCard.className = 'shop-item';
-      exCard.innerHTML = `
-        <div class="shop-item-head">🚄 特急チケット（所持:${p.expressTickets || 0}）</div>
-        <div class="shop-item-desc">サイコロを2個同時に振って一気に進める！</div>
-        <div class="shop-item-foot">
-          <span class="price-tag">${priceEx}G</span>
-          <button class="btn xs gold" ${isMyTurn && p.gold >= priceEx ? '' : 'disabled'}>購入</button>
-        </div>
-      `;
-      exCard.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'express' });
-      grid.appendChild(exCard);
     } else if (activeTab === 'oda') {
       const others = st.players.filter(pl => pl.pid !== p.pid);
       if (!others.length) {
