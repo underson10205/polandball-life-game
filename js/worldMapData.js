@@ -1,12 +1,12 @@
-// Realistic World Map Coastline Polygons (Equirectangular Projection -> 4800 x 2400)
+// Realistic World Map Coastline Polygons (Equirectangular Projection -> 9600 x 4800)
 window.PBWorldMap = (() => {
-  const WORLD_W = 4800;
-  const WORLD_H = 2400;
+  const WORLD_W = 9600;
+  const WORLD_H = 4800;
 
-  // Map longitude (-175..180) and latitude (-62..80) onto 4800 x 2400 canvas
+  // Map longitude (-175..180) and latitude (-62..80) onto 9600 x 4800 canvas
   function project(lon, lat) {
-    const x = Math.round(((lon + 175) / 355) * (WORLD_W - 160) + 80);
-    const y = Math.round(((80 - lat) / 142) * (WORLD_H - 120) + 60);
+    const x = Math.round(((lon + 175) / 355) * (WORLD_W - 240) + 120);
+    const y = Math.round(((80 - lat) / 142) * (WORLD_H - 200) + 100);
     return [x, y];
   }
 

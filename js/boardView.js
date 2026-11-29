@@ -3,8 +3,8 @@ window.PBLifeView = (() => {
   const D = window.PBLifeData;
   const R = window.PBRenderer;
 
-  const WORLD_W = 4800;
-  const WORLD_H = 2400;
+  const WORLD_W = 9600;
+  const WORLD_H = 4800;
   const PLAYER_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
 
   let boardCanvas = null;
@@ -13,9 +13,10 @@ window.PBLifeView = (() => {
   let battleCtx = null;
 
   const cam = {
-    x: 2560,
-    y: 440,
-    zoom: 0.72,
+    x: 5200,
+    y: 960,
+    zoom: 1.0,
+    userZoomScale: 1.0,
     overview: false,
     dragging: false,
     manualPan: false,
@@ -125,9 +126,16 @@ window.PBLifeView = (() => {
     boardCanvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       cam.overview = false;
-      const factor = e.deltaY > 0 ? 0.9 : 1.1;
-      cam.zoom = Math.max(0.22, Math.min(1.5, cam.zoom * factor));
+      const factor = e.deltaY > 0 ? 0.88 : 1.14;
+      cam.userZoomScale = Math.max(0.45, Math.min(2.2, cam.userZoomScale * factor));
+      cam.zoom = Math.max(0.14, Math.min(2.4, cam.zoom * factor));
     }, { passive: false });
+  }
+
+  function zoomBy(factor) {
+    cam.overview = false;
+    cam.userZoomScale = Math.max(0.45, Math.min(2.2, cam.userZoomScale * factor));
+    cam.zoom = Math.max(0.14, Math.min(2.4, cam.zoom * factor));
   }
 
   function focusActivePlayer() {
@@ -320,12 +328,12 @@ window.PBLifeView = (() => {
     // Camera follow
     const activeVp = visPlayers[state.activePid];
     if (cam.overview) {
-      const targetZoom = Math.min(w / (WORLD_W + 180), h / (WORLD_H + 180));
+      const targetZoom = Math.min(w / (WORLD_W + 240), h / (WORLD_H + 240));
       cam.zoom += (targetZoom - cam.zoom) * 0.12;
       cam.x += (WORLD_W / 2 - cam.x) * 0.12;
       cam.y += (WORLD_H / 2 - cam.y) * 0.12;
     } else if (!cam.manualPan && activeVp) {
-      const idealZoom = Math.max(0.55, Math.min(0.92, (w / dpr) / 1180)) * dpr;
+      const idealZoom = Math.max(0.85, Math.min(1.15, (w / dpr) / 960)) * dpr * cam.userZoomScale;
       cam.zoom += (idealZoom - cam.zoom) * 0.08;
       cam.x += (activeVp.x - cam.x) * 0.09;
       cam.y += (activeVp.y - cam.y) * 0.09;
@@ -982,6 +990,7 @@ window.PBLifeView = (() => {
     resize,
     focusActivePlayer,
     toggleOverview,
+    zoomBy,
     addFloatText,
     playBattleQueue,
     isBattleAnimating,

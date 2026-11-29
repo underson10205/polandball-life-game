@@ -1196,6 +1196,8 @@
       }).catch(() => {});
     };
 
+    $('btn-zoom-in').onclick = () => { Sfx.click(); V.zoomBy(1.22); };
+    $('btn-zoom-out').onclick = () => { Sfx.click(); V.zoomBy(0.82); };
     $('btn-cam-focus').onclick = () => { Sfx.click(); V.focusActivePlayer(); };
     $('btn-cam-overview').onclick = () => {
       Sfx.click();

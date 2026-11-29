@@ -530,14 +530,15 @@ window.PBLifeData = (() => {
       const len = Math.hypot(dx, dy) || 1;
       const nx = -dy / len;
       const ny = dx / len;
+      const safeSteps = steps === 1 ? 1 : Math.max(2, Math.min(steps, Math.floor(len / 68)));
 
       let prevId = fromId;
-      for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
+      for (let i = 1; i <= safeSteps; i++) {
+        const t = i / safeSteps;
         const arc = Math.sin(t * Math.PI) * curve;
         const x = Math.round(start.x + dx * t + nx * arc);
         const y = Math.round(start.y + dy * t + ny * arc);
-        const isLast = i === steps;
+        const isLast = i === safeSteps;
 
         let type;
         if (isLast && endType) {
@@ -582,10 +583,11 @@ window.PBLifeData = (() => {
       const len = Math.hypot(dx, dy) || 1;
       const nx = -dy / len;
       const ny = dx / len;
+      const safeSteps = Math.max(2, Math.min(steps, Math.floor(len / 68)));
 
       let prevId = fromId;
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
+      for (let i = 1; i < safeSteps; i++) {
+        const t = i / safeSteps;
         const arc = Math.sin(t * Math.PI) * curve;
         const x = Math.round(start.x + dx * t + nx * arc);
         const y = Math.round(start.y + dy * t + ny * arc);
