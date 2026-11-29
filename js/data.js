@@ -304,14 +304,14 @@ window.PBLifeData = (() => {
 
   const BAD_EVENTS = [
     { id: 'b_toilet', title: '🚽 大事件！大使館のトイレが詰まった！', desc: '緊急修理業者を呼ぶハメに…（ポーランドなら逆に稼げる！？）', isToilet: true, effect: { gold: -420 } },
-    { id: 'b_inflation', title: '📈 世界的なハイパーインフレ発生！', desc: '急激な物価高騰と為替変動で、所持金が目減りしてしまった…', effect: { goldPct: -0.2 } },
-    { id: 'b_tariff', title: '📉 大国同士の関税戦争に巻き込まれた！', desc: '輸出入コストが跳ね上がり、貿易資金を失った…', effect: { gold: -480 } },
-    { id: 'b_suez', title: '🚢 運河で巨大コンテナ船が座礁！', desc: '世界物流が大渋滞！足止めされて次のターン1回休み…', effect: { skipTurn: 1 } },
-    { id: 'b_border', title: '🛂 国境検問のシステム障害で大渋滞！', desc: 'パスポート審査が進まず、次のターン1回休み…', effect: { skipTurn: 1 } },
+    { id: 'b_inflation', title: '📈 世界的なハイパーインフレ発生！', desc: '急激な物価高騰と為替変動で、所持金が目減りしてしまった…', effect: { goldPct: -0.18 } },
+    { id: 'b_tariff', title: '📉 大国同士の関税戦争に巻き込まれた！', desc: '輸出入コストが跳ね上がり、貿易資金を失った…', effect: { gold: -460 } },
+    { id: 'b_suez', title: '🚢 運河で巨大コンテナ船が座礁！', desc: '世界物流が大渋滞！迂回チャーター便の手配でお金がかかった…', effect: { gold: -400 } },
+    { id: 'b_border', title: '🛂 国境検問のシステム障害で大混雑！', desc: '長い待ち時間でパーティがすっかり疲れてしまった…', effect: { dmg: 18, gold: -200 } },
     { id: 'b_storm', title: '🌀 大規模ハリケーン＆寒波に遭遇！', desc: '荒れ狂う嵐の中を強行軍してパーティが消耗してしまった（HP減少）', effect: { dmg: 22 } },
     { id: 'b_cyber', title: '💻 謎のハッカー集団からサイバー攻撃！', desc: '緊急セキュリティ復旧のため多額の予算がかかってしまった…', effect: { gold: -420 } },
     { id: 'b_oilshock', title: '⛽ 突然のオイルショック発生！', desc: '燃料費と旅費が高騰し、痛い出費になってしまった…', effect: { gold: -460 } },
-    { id: 'b_strike', title: '🚆 国際鉄道＆空港で大規模ストライキ！', desc: '交通機関がストップしてしまい、次のターン1回休み…', effect: { skipTurn: 1 } },
+    { id: 'b_strike', title: '🚆 国際鉄道＆空港で大規模ストライキ！', desc: '急きょ貸切バスを手配することになり、余計な旅費がかかった…', effect: { gold: -360 } },
     { id: 'b_pirate', title: '🏴‍☠️ 海峡で海賊ボールの襲撃を受けた！', desc: 'なんとか追い払ったが、少しお金と体力を奪われた！', effect: { gold: -320, dmg: 16 } },
     { id: 'b_volcano', title: '🌋 火山噴火の火山灰でフライト欠航！', desc: '迂回ルートで余計な旅費と体力を消耗してしまった…', effect: { gold: -380, dmg: 14 } }
   ];
@@ -382,11 +382,118 @@ window.PBLifeData = (() => {
     }
   ];
 
-  // World Map Size: 4800 x 2400 (Momotetsu-style Around-the-World Map, ~180 tiles!)
-  // Builds smooth multi-tile segments between real world cities with Sea 🚢 and Air ✈️ intercontinental branches!
+  // 5 Regional Mid-Bosses placed right after each checkpoint town!
+  const MID_BOSSES = [
+    {
+      id: 'mid_1',
+      ballId: 'boss_prussia',
+      name: 'プロイセン騎士王',
+      subtitle: 'ヨーロッパの鉄血門番（中ボス①）',
+      baseHp: 280,
+      hpPerExtraPlayer: 210,
+      baseAtk: 17,
+      atkPerExtraPlayer: 3,
+      def: 6,
+      rewardGold: 650,
+      intro: '「欧州を抜けたいなら、我が鉄血の試練を乗り越えてみよ！」',
+      skills: [
+        { name: '鉄十字突撃', type: 'single', mult: 1.25, msg: '鋭い騎士の体当たりが直撃！' },
+        { name: '行軍砲撃', type: 'aoe', mult: 0.72, msg: '全員に砲弾が降り注いだ！' },
+        { name: '鉄壁の陣', type: 'self_buff', mult: 0, msg: 'プロイセン騎士王は防御を固めた！' },
+        { name: 'プロイセン大進撃', type: 'heavy_aoe', mult: 1.0, msg: '怒涛の騎兵突撃が全員を襲う！' }
+      ]
+    },
+    {
+      id: 'mid_2',
+      ballId: 'boss_egypt',
+      name: 'ファラオ・ピラミッド',
+      subtitle: '砂漠と古代の守護神（中ボス②）',
+      baseHp: 420,
+      hpPerExtraPlayer: 320,
+      baseAtk: 21,
+      atkPerExtraPlayer: 3,
+      def: 8,
+      rewardGold: 900,
+      intro: '「古代ピラミッドの秘宝を狙う者よ、砂嵐の洗礼を受けよ！」',
+      skills: [
+        { name: '黄金の呪いビーム', type: 'single', mult: 1.3, msg: '古代の怪光線が直撃！' },
+        { name: 'サハラ大砂嵐', type: 'aoe', mult: 0.78, msg: '凄まじい砂嵐が全員を吹き飛ばす！' },
+        { name: 'ピラミッド障壁', type: 'self_buff', mult: 0, msg: 'ピラミッドの結界が張られた！' },
+        { name: 'ファラオの裁き', type: 'heavy_aoe', mult: 1.08, msg: '古代の雷鳴が全員に降り注ぐ！' }
+      ]
+    },
+    {
+      id: 'mid_3',
+      ballId: 'boss_mongol',
+      name: 'モンゴル帝国ハーン',
+      subtitle: 'ユーラシア草原の覇王（中ボス③）',
+      baseHp: 580,
+      hpPerExtraPlayer: 440,
+      baseAtk: 24,
+      atkPerExtraPlayer: 4,
+      def: 9,
+      rewardGold: 1150,
+      intro: '「アジアの大地を駆ける覚悟はあるか！我が騎馬軍団が相手だ！」',
+      skills: [
+        { name: '疾風弓矢連射', type: 'single', mult: 1.35, msg: '目にも止まらぬ矢が命中！' },
+        { name: '大草原の蹄', type: 'aoe', mult: 0.8, msg: '地響きとともに全員を踏み荒らす！' },
+        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 0.65, msg: '威圧の咆哮が響き渡る！' },
+        { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.12, msg: '圧倒的な突撃が全員を襲う！' }
+      ]
+    },
+    {
+      id: 'mid_4',
+      ballId: 'boss_sputnik_core',
+      name: 'スプートニク・コア',
+      subtitle: '太平洋防衛の軌道衛星（中ボス④）',
+      baseHp: 760,
+      hpPerExtraPlayer: 560,
+      baseAtk: 27,
+      atkPerExtraPlayer: 4,
+      def: 11,
+      rewardGold: 1400,
+      intro: '「ピピピ…太平洋横断ルートヲ 封鎖中。迎撃モード 起動！」',
+      skills: [
+        { name: 'サテライト・レーザー', type: 'single', mult: 1.38, msg: '精密な軌道レーザーが命中！' },
+        { name: '電波ジャミング波', type: 'aoe', mult: 0.82, msg: '高出力の電磁パルスが全員を襲う！' },
+        { name: '軌道シールド', type: 'self_buff', mult: 0, msg: '電磁シールドを展開した！' },
+        { name: 'オービタル・ストライク', type: 'heavy_aoe', mult: 1.18, msg: '上空からの衛星砲撃が炸裂！' }
+      ]
+    },
+    {
+      id: 'mid_5',
+      ballId: 'boss_sparta',
+      name: 'スパルタ大将軍',
+      subtitle: '新大陸前線の最強戦士（中ボス⑤）',
+      baseHp: 940,
+      hpPerExtraPlayer: 680,
+      baseAtk: 30,
+      atkPerExtraPlayer: 5,
+      def: 12,
+      rewardGold: 1700,
+      intro: '「THIS IS SPARTA!! ラスボスに挑む前に俺を倒してみせろ！」',
+      skills: [
+        { name: 'スパルタ・キック', type: 'single', mult: 1.42, msg: '強烈な蹴りが直撃した！' },
+        { name: 'ファランクス槍陣', type: 'aoe', mult: 0.85, msg: '無数の槍がパーティ全員を襲う！' },
+        { name: '戦神の盾', type: 'self_buff', mult: 0, msg: '鋼鉄の盾を構えた！' },
+        { name: 'スパルタ魂の咆哮', type: 'heavy_aoe', mult: 1.22, msg: '大地を揺るがす必殺の一撃！！' }
+      ]
+    }
+  ];
+
+  // World Map Size: 4800 x 2400 (Momotetsu-style Around-the-World Map on Realistic World Map!)
+  // Uses real lon/lat coordinates projected via PBWorldMap.project(lon, lat)
   const WORLD_BOARD_BUILD = (() => {
     const nodes = [];
     const checkpoints = [];
+    const proj = (lon, lat) => {
+      if (window.PBWorldMap && window.PBWorldMap.project) {
+        return window.PBWorldMap.project(lon, lat);
+      }
+      const x = Math.round(((lon + 175) / 355) * (4800 - 160) + 80);
+      const y = Math.round(((80 - lat) / 142) * (2400 - 120) + 60);
+      return [x, y];
+    };
 
     function addNode(cfg) {
       const id = nodes.length;
@@ -402,17 +509,18 @@ window.PBLifeData = (() => {
     };
     let patCursor = 0;
 
-    // Connects fromId -> toPoint(x,y) with `steps` tiles (last tile gets endCfg)
-    function addSegment(fromId, toX, toY, steps, opts = {}) {
+    function addSegment(fromId, lon, lat, steps, opts = {}) {
+      const [toX, toY] = proj(lon, lat);
       const start = nodes[fromId];
       const {
         area = 1,
         travel = 'land',
-        curve = 0, // perpendicular curve offset
+        curve = 0,
         endType = null,
         endLabel = null,
         endCity = null,
         townTier = null,
+        midBossId = null,
         branchLabels = null,
         patternOverride = null
       } = opts;
@@ -445,12 +553,13 @@ window.PBLifeData = (() => {
           type,
           area,
           travel,
-          amount: type === 'money' ? (380 + area * 180) : undefined
+          amount: type === 'money' ? (400 + area * 180) : undefined
         };
         if (isLast) {
           if (endLabel) nodeCfg.label = endLabel;
           if (endCity) nodeCfg.city = endCity;
           if (townTier) nodeCfg.townTier = townTier;
+          if (midBossId) nodeCfg.midBossId = midBossId;
           if (branchLabels) nodeCfg.branchLabels = branchLabels;
         }
         const nid = addNode(nodeCfg);
@@ -460,7 +569,6 @@ window.PBLifeData = (() => {
       return prevId;
     }
 
-    // Connects fromId to an existing targetId with intermediate tiles
     function connectToExisting(fromId, targetId, steps, opts = {}) {
       const target = nodes[targetId];
       if (steps <= 1) {
@@ -485,7 +593,7 @@ window.PBLifeData = (() => {
         const type = pat[patCursor++ % pat.length];
         const nid = addNode({
           x, y, type, area, travel,
-          amount: type === 'money' ? (380 + area * 180) : undefined
+          amount: type === 'money' ? (400 + area * 180) : undefined
         });
         nodes[prevId].next.push(nid);
         prevId = nid;
@@ -494,85 +602,115 @@ window.PBLifeData = (() => {
       return targetId;
     }
 
-    // ==================== 1. EUROPE (Warsaw -> Berlin -> London -> Paris -> Madrid -> Rome -> Vienna) ====================
-    const warsaw = addNode({ x: 2560, y: 420, type: 'start', area: 1, city: 'ワルシャワ', label: '🚩 ワルシャワ\n世界一周スタート' });
-    const berlin = addSegment(warsaw, 2390, 410, 4, { area: 1, endType: 'money', endCity: 'ベルリン' });
-    const london = addSegment(berlin, 2170, 420, 5, { area: 1, curve: -35, endType: 'ally', endCity: 'ロンドン' });
-    const paris = addSegment(london, 2195, 555, 4, { area: 1, endType: 'branch', endCity: 'パリ', endLabel: 'パリ分岐', branchLabels: ['🥐 西欧・イベリア観光ルート（安全＆お金）', '🏔️ アルプス・スイス縦断ルート（宝箱＆スキル）'] });
+    // ==================== 1. EUROPE ====================
+    const [wx, wy] = proj(21.0, 52.2);
+    const warsaw = addNode({ x: wx, y: wy, type: 'start', area: 1, city: 'ワルシャワ', label: '🚩 ワルシャワ\n世界一周スタート' });
+    const berlin = addSegment(warsaw, 13.4, 52.5, 4, { area: 1, endType: 'money', endCity: 'ベルリン' });
+    const london = addSegment(berlin, -0.1, 51.5, 5, { area: 1, curve: -22, endType: 'ally', endCity: 'ロンドン' });
+    const paris = addSegment(london, 2.3, 48.8, 3, {
+      area: 1, endType: 'branch', endCity: 'パリ', endLabel: 'パリ分岐',
+      branchLabels: ['🥐 西欧・イベリア観光ルート（安全＆お金）', '🏔️ アルプス・スイス縦断ルート（宝箱＆スキル）']
+    });
 
     // Branch 1A: Paris -> Madrid -> Rome -> Vienna
-    const madrid = addSegment(paris, 2060, 710, 5, { area: 1, curve: -25, endType: 'money', endCity: 'マドリード', patternOverride: ['money', 'good', 'coop', 'money'] });
-    const rome = addSegment(madrid, 2350, 745, 6, { area: 1, curve: 35, endType: 'ally', endCity: 'ローマ' });
-    const vienna = addSegment(rome, 2495, 580, 5, { area: 1, endType: 'town', townTier: 1, endCity: 'ウィーン', endLabel: '🏘️ ウィーン\nチェックポイント①' });
+    const madrid = addSegment(paris, -3.7, 40.4, 5, { area: 1, curve: -20, endType: 'money', endCity: 'マドリード', patternOverride: ['money', 'good', 'coop', 'money'] });
+    const rome = addSegment(madrid, 12.5, 41.9, 6, { area: 1, curve: 28, endType: 'ally', endCity: 'ローマ' });
+    const vienna = addSegment(rome, 16.4, 48.2, 5, { area: 1, endType: 'town', townTier: 1, endCity: 'ウィーン', endLabel: '🏘️ ウィーン\nチェックポイント①' });
     checkpoints.push(vienna);
 
     // Branch 1B: Paris -> Zurich -> Vienna
-    const zurich = addSegment(paris, 2335, 560, 4, { area: 1, endType: 'treasure', endCity: 'チューリッヒ', patternOverride: ['bad', 'treasure', 'skill', 'ally'] });
-    connectToExisting(zurich, vienna, 5, { area: 1, curve: -25, patternOverride: ['skill', 'good', 'bad', 'money'] });
+    const zurich = addSegment(paris, 8.5, 47.4, 4, { area: 1, endType: 'treasure', endCity: 'チューリッヒ', patternOverride: ['bad', 'treasure', 'skill', 'ally'] });
+    connectToExisting(zurich, vienna, 5, { area: 1, curve: -18, patternOverride: ['skill', 'good', 'bad', 'money'] });
 
-    // ==================== 2. INTERCONTINENTAL ①: EUROPE -> AFRICA (Sea vs Air) ====================
-    const athens = addSegment(vienna, 2610, 760, 5, { area: 2, endType: 'branch', endCity: 'アテネ港/空港', endLabel: '大陸移動①\n航路 or 空路', branchLabels: ['🚢 地中海フェリー航路（安全・貿易で大金＆仲間）', '✈️ 欧州直行ジェット空路（近道＆レア宝箱！乱気流注意）'] });
+    // MID-BOSS ① right after Vienna!
+    const mid1 = addSegment(vienna, 20.5, 44.5, 1, { area: 1, endType: 'midboss', midBossId: 'mid_1', endCity: '👹 中ボス① プロイセン騎士王' });
 
-    // Sea Route: Athens -> Tunis -> Lagos -> Nairobi -> Cairo
-    const tunis = addSegment(athens, 2295, 920, 6, { area: 2, travel: 'sea', curve: -30, endType: 'money', endCity: 'チュニス港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
-    const nairobi = addSegment(tunis, 2670, 1480, 10, { area: 2, travel: 'land', curve: -95, endType: 'ally', endCity: 'ナイロビ' });
-    const cairo = addSegment(nairobi, 2740, 995, 8, { area: 2, travel: 'land', curve: 55, endType: 'town', townTier: 2, endCity: 'カイロ', endLabel: '🏜️ カイロ\nチェックポイント②' });
+    // ==================== 2. INTERCONTINENTAL ①: EUROPE -> AFRICA ====================
+    const athens = addSegment(mid1, 23.7, 38.0, 4, {
+      area: 2, endType: 'branch', endCity: 'アテネ港/空港', endLabel: '大陸移動①\n航路 or 空路',
+      branchLabels: ['🚢 地中海フェリー航路（安全・貿易で大金＆仲間）', '✈️ 欧州直行ジェット空路（近道＆レア宝箱！乱気流注意）']
+    });
+
+    // Sea Route: Athens -> Tunis -> Nairobi -> Cairo
+    const tunis = addSegment(athens, 10.2, 36.8, 6, { area: 2, travel: 'sea', curve: -20, endType: 'money', endCity: 'チュニス港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
+    const nairobi = addSegment(tunis, 36.8, -1.3, 10, { area: 2, travel: 'land', curve: -95, endType: 'ally', endCity: 'ナイロビ' });
+    const cairo = addSegment(nairobi, 31.2, 30.0, 8, { area: 2, travel: 'land', curve: 45, endType: 'town', townTier: 2, endCity: 'カイロ', endLabel: '🏜️ カイロ\nチェックポイント②' });
     checkpoints.push(cairo);
 
-    // Air Route: Athens -> Cairo Direct Flight (much shorter!)
-    connectToExisting(athens, cairo, 6, { area: 2, travel: 'air', curve: 35, patternOverride: ['bad', 'treasure', 'skill', 'bad', 'good'] });
+    // Air Route: Athens -> Cairo Direct Flight
+    connectToExisting(athens, cairo, 6, { area: 2, travel: 'air', curve: 25, patternOverride: ['bad', 'treasure', 'skill', 'bad', 'good'] });
 
-    // ==================== 3. MIDDLE EAST & ASIA (Cairo -> Dubai -> Mumbai -> Bangkok -> Beijing -> Seoul -> Tokyo) ====================
-    const dubai = addSegment(cairo, 3070, 1050, 6, { area: 2, endType: 'money', endCity: 'ドバイ' });
-    const mumbai = addSegment(dubai, 3405, 1140, 7, { area: 3, curve: 35, endType: 'town', townTier: 2, endCity: 'ムンバイ', endLabel: '🕌 ムンバイ\nチェックポイント③' });
+    // MID-BOSS ② right after Cairo!
+    const mid2 = addSegment(cairo, 38.0, 28.0, 1, { area: 2, endType: 'midboss', midBossId: 'mid_2', endCity: '👹 中ボス② ファラオ・ピラミッド' });
+
+    // ==================== 3. MIDDLE EAST & ASIA ====================
+    const dubai = addSegment(mid2, 55.3, 25.2, 6, { area: 2, endType: 'money', endCity: 'ドバイ' });
+    const mumbai = addSegment(dubai, 72.9, 19.1, 7, { area: 3, curve: 30, endType: 'town', townTier: 2, endCity: 'ムンバイ', endLabel: '🕌 ムンバイ\nチェックポイント③' });
     checkpoints.push(mumbai);
 
-    const asiaSplit = addSegment(mumbai, 3555, 1040, 4, { area: 3, endType: 'branch', endCity: 'デリー', endLabel: 'アジア分岐', branchLabels: ['🐫 北方シルクロード（北京・ソウル経由：スキル＆宝箱）', '🌴 東南アジア・モンスーン航路（バンコク・シンガポール経由：大金＆協力）'] });
+    // MID-BOSS ③ right after Mumbai!
+    const mid3 = addSegment(mumbai, 75.5, 24.0, 1, { area: 3, endType: 'midboss', midBossId: 'mid_3', endCity: '👹 中ボス③ モンゴル帝国ハーン' });
+
+    const asiaSplit = addSegment(mid3, 77.2, 28.6, 3, {
+      area: 3, endType: 'branch', endCity: 'デリー', endLabel: 'アジア分岐',
+      branchLabels: ['🐫 北方シルクロード（北京・ソウル経由：スキル＆宝箱）', '🌴 東南アジア・モンスーン航路（バンコク・シンガポール経由：大金＆協力）']
+    });
 
     // Asia North: Delhi -> Beijing -> Seoul -> Tokyo
-    const beijing = addSegment(asiaSplit, 3960, 745, 8, { area: 3, curve: -50, endType: 'treasure', endCity: '北京' });
-    const seoul = addSegment(beijing, 4185, 800, 5, { area: 3, endType: 'ally', endCity: 'ソウル' });
-    const tokyo = addSegment(seoul, 4410, 860, 5, { area: 3, travel: 'sea', endType: 'town', townTier: 2, endCity: '東京', endLabel: '🗼 東京\nチェックポイント④' });
+    const beijing = addSegment(asiaSplit, 116.4, 39.9, 9, { area: 3, curve: -45, endType: 'treasure', endCity: '北京' });
+    const seoul = addSegment(beijing, 127.0, 37.6, 5, { area: 3, endType: 'ally', endCity: 'ソウル' });
+    const tokyo = addSegment(seoul, 139.7, 35.7, 5, { area: 3, travel: 'sea', endType: 'town', townTier: 2, endCity: '東京', endLabel: '🗼 東京\nチェックポイント④' });
     checkpoints.push(tokyo);
 
     // Asia South: Delhi -> Bangkok -> Singapore -> Tokyo
-    const bangkok = addSegment(asiaSplit, 3770, 1210, 6, { area: 3, endType: 'money', endCity: 'バンコク', patternOverride: ['money', 'good', 'coop', 'money'] });
-    const singapore = addSegment(bangkok, 3890, 1410, 5, { area: 3, travel: 'sea', endType: 'coop', endCity: 'シンガポール' });
-    connectToExisting(singapore, tokyo, 9, { area: 3, travel: 'sea', curve: 60, patternOverride: ['money', 'good', 'ally', 'bad', 'money', 'treasure'] });
+    const bangkok = addSegment(asiaSplit, 100.5, 13.8, 7, { area: 3, endType: 'money', endCity: 'バンコク', patternOverride: ['money', 'good', 'coop', 'money'] });
+    const singapore = addSegment(bangkok, 103.8, 1.3, 5, { area: 3, travel: 'sea', endType: 'coop', endCity: 'シンガポール' });
+    connectToExisting(singapore, tokyo, 9, { area: 3, travel: 'sea', curve: 55, patternOverride: ['money', 'good', 'ally', 'bad', 'money', 'treasure'] });
 
-    // ==================== 4. INTERCONTINENTAL ②: ASIA -> AMERICAS (Pacific Sea/Oceania vs Pacific Jet Air) ====================
-    const pacificSplit = addSegment(tokyo, 4400, 1010, 3, { area: 4, endType: 'branch', endCity: '横浜港/羽田空港', endLabel: '大陸移動②\n航路 or 空路', branchLabels: ['🚢 オセアニア・シドニー経由 南太平洋航路（大金＆最強仲間！）', '✈️ 太平洋ジェット空路（ホノルル経由：超近道＆宝箱・スキル！）'] });
+    // MID-BOSS ④ right after Tokyo!
+    const mid4 = addSegment(tokyo, 141.5, 28.0, 1, { area: 3, travel: 'sea', endType: 'midboss', midBossId: 'mid_4', endCity: '👹 中ボス④ スプートニク・コア' });
 
-    // Sea Route: Tokyo -> Sydney -> South Pacific -> Buenos Aires -> Rio
-    const sydney = addSegment(pacificSplit, 4255, 1790, 10, { area: 4, travel: 'sea', curve: 45, endType: 'ally', endCity: 'シドニー港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
-    const southPac = addSegment(sydney, 2900, 2110, 10, { area: 4, travel: 'sea', curve: 60, endType: 'treasure', endCity: '南太平洋航路' });
-    const buenos = addSegment(southPac, 1340, 1980, 10, { area: 4, travel: 'sea', curve: 55, endType: 'money', endCity: 'ブエノスアイレス' });
-    const rio = addSegment(buenos, 1525, 1650, 6, { area: 4, travel: 'land', endType: 'town', townTier: 3, endCity: 'リオデジャネイロ', endLabel: '🌴 リオデジャネイロ\nチェックポイント⑤' });
+    // ==================== 4. INTERCONTINENTAL ②: ASIA -> AMERICAS ====================
+    const pacificSplit = addSegment(mid4, 143.0, 19.0, 3, {
+      area: 4, travel: 'sea', endType: 'branch', endCity: '太平洋ゲート', endLabel: '大陸移動②\n航路 or 空路',
+      branchLabels: ['🚢 オセアニア・シドニー経由 南太平洋航路（大金＆最強仲間！）', '✈️ 太平洋ジェット空路（ホノルル経由：超近道＆宝箱・スキル！）']
+    });
+
+    // Sea Route: Sydney -> South Pacific -> Buenos Aires -> Rio
+    const sydney = addSegment(pacificSplit, 151.2, -33.9, 9, { area: 4, travel: 'sea', curve: 35, endType: 'ally', endCity: 'シドニー港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
+    const southPac = addSegment(sydney, 45.0, -49.0, 10, { area: 4, travel: 'sea', curve: 45, endType: 'treasure', endCity: '南大洋航路' });
+    const buenos = addSegment(southPac, -58.4, -34.6, 10, { area: 4, travel: 'sea', curve: 45, endType: 'money', endCity: 'ブエノスアイレス' });
+    const rio = addSegment(buenos, -43.2, -22.9, 6, { area: 4, travel: 'land', endType: 'town', townTier: 3, endCity: 'リオデジャネイロ', endLabel: '🌴 リオデジャネイロ\nチェックポイント⑤' });
     checkpoints.push(rio);
 
-    // Air Route: Tokyo -> Honolulu -> Rio (much faster!)
-    const honolulu = addSegment(pacificSplit, 3050, 1370, 7, { area: 4, travel: 'air', curve: -40, endType: 'skill', endCity: 'ホノルル空港', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
-    connectToExisting(honolulu, rio, 8, { area: 4, travel: 'air', curve: 45, patternOverride: ['treasure', 'bad', 'good', 'ally', 'money'] });
+    // Air Route: Pacific -> Indian/Atlantic Air Express -> Rio
+    const capeAir = addSegment(pacificSplit, 60.0, -18.0, 7, { area: 4, travel: 'air', curve: -30, endType: 'skill', endCity: '南半球ジェット空路', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
+    connectToExisting(capeAir, rio, 8, { area: 4, travel: 'air', curve: 35, patternOverride: ['treasure', 'bad', 'good', 'ally', 'money'] });
 
-    // ==================== 5. AMERICAS NORTHBOUND (Rio -> Mexico City -> Los Angeles -> Chicago -> New York UN HQ) ====================
-    const mexico = addSegment(rio, 915, 1140, 9, { area: 4, curve: -65, endType: 'money', endCity: 'メキシコシティ' });
-    const la = addSegment(mexico, 620, 860, 6, { area: 4, endType: 'treasure', endCity: 'ロサンゼルス' });
-    const chicago = addSegment(la, 945, 650, 6, { area: 4, curve: -30, endType: 'ally', endCity: 'シカゴ' });
-    const newYork = addSegment(chicago, 1275, 695, 5, { area: 4, endType: 'town', townTier: 3, endCity: 'ニューヨーク', endLabel: '🗽 ニューヨーク国連本部\n最終準備拠点⑥' });
+    // MID-BOSS ⑤ right after Rio!
+    const mid5 = addSegment(rio, -53.0, -12.0, 1, { area: 4, endType: 'midboss', midBossId: 'mid_5', endCity: '👹 中ボス⑤ スパルタ大将軍' });
+
+    // ==================== 5. AMERICAS NORTHBOUND ====================
+    const mexico = addSegment(mid5, -99.1, 19.4, 9, { area: 4, curve: -55, endType: 'money', endCity: 'メキシコシティ' });
+    const la = addSegment(mexico, -118.2, 34.0, 6, { area: 4, endType: 'treasure', endCity: 'ロサンゼルス' });
+    const chicago = addSegment(la, -87.6, 41.9, 6, { area: 4, curve: -25, endType: 'ally', endCity: 'シカゴ' });
+    const newYork = addSegment(chicago, -74.0, 40.7, 5, { area: 4, endType: 'town', townTier: 3, endCity: 'ニューヨーク', endLabel: '🗽 ニューヨーク国連本部\n最終準備拠点⑥' });
     checkpoints.push(newYork);
 
-    // ==================== 6. FINAL ATLANTIC CROSSING -> BOSS CASTLE (Sea vs Air) ====================
-    const atlanticSplit = addSegment(newYork, 1430, 650, 3, { area: 4, endType: 'branch', endCity: '大西洋前線', endLabel: '最終進撃！\n航路 or 空路', branchLabels: ['🚢 大西洋・連合艦隊ルート（全員強化＆宝箱）', '✈️ 北極圏・超音速空路（最短でラスボス城へ突入！）'] });
+    // ==================== 6. FINAL ATLANTIC CROSSING -> BOSS CASTLE ====================
+    const atlanticSplit = addSegment(newYork, -58.0, 43.0, 3, {
+      area: 4, travel: 'sea', endType: 'branch', endCity: '大西洋前線', endLabel: '最終進撃！\n航路 or 空路',
+      branchLabels: ['🚢 大西洋・連合艦隊ルート（全員強化＆宝箱）', '✈️ 北極圏・超音速空路（最短でラスボス城へ突入！）']
+    });
 
-    const bossNode = addNode({ x: 1965, y: 270, type: 'boss', area: 4, city: 'ラスボス城', label: '💀 ラスボス城\n地球防衛最終決戦' });
+    const [bx, by] = proj(-22.0, 64.1);
+    const bossNode = addNode({ x: bx, y: by, type: 'boss', area: 4, city: 'ラスボス城', label: '💀 ラスボス城\n地球防衛最終決戦' });
 
-    // Sea final route
-    const azores = addSegment(atlanticSplit, 1790, 560, 5, { area: 4, travel: 'sea', endType: 'coop', endCity: '大西洋基地', patternOverride: ['coop', 'treasure', 'ally', 'good'] });
+    const azores = addSegment(atlanticSplit, -28.0, 39.0, 5, { area: 4, travel: 'sea', endType: 'coop', endCity: 'アゾレス基地', patternOverride: ['coop', 'treasure', 'ally', 'good'] });
     connectToExisting(azores, bossNode, 5, { area: 4, travel: 'sea', curve: 25, patternOverride: ['treasure', 'coop', 'ally', 'good'] });
 
-    // Air final route (shorter!)
-    const reykjavik = addSegment(atlanticSplit, 1650, 345, 4, { area: 4, travel: 'air', curve: -30, endType: 'skill', endCity: 'レイキャビク', patternOverride: ['bad', 'skill', 'treasure'] });
-    connectToExisting(reykjavik, bossNode, 3, { area: 4, travel: 'air', patternOverride: ['coop', 'good'] });
+    const greenland = addSegment(atlanticSplit, -44.0, 61.0, 4, { area: 4, travel: 'air', curve: -25, endType: 'skill', endCity: 'グリーンランド空路', patternOverride: ['bad', 'skill', 'treasure'] });
+    connectToExisting(greenland, bossNode, 3, { area: 4, travel: 'air', patternOverride: ['coop', 'good'] });
 
     return { nodes, checkpoints, bossNode };
   })();
@@ -592,6 +730,7 @@ window.PBLifeData = (() => {
     branch:   { icon: '🔀', color: '#14b8a6', name: 'ルート分岐' },
     coop:     { icon: '🌐', color: '#10b981', name: '協力イベント' },
     town:     { icon: '🏘️', color: '#f97316', name: 'チェックポイント都市' },
+    midboss:  { icon: '👹', color: '#dc2626', name: '中ボス戦' },
     boss:     { icon: '💀', color: '#991b1b', name: 'ラスボス城' }
   };
 
@@ -600,6 +739,7 @@ window.PBLifeData = (() => {
   function getEquip(id) { return EQUIPMENT.find(e => e.id === id); }
   function getSkill(id) { return SKILLS.find(s => s.id === id); }
   function getBoss(id) { return BOSSES.find(b => b.id === id) || BOSSES[0]; }
+  function getMidBoss(id) { return MID_BOSSES.find(b => b.id === id) || MID_BOSSES[0]; }
   function getNode(id) { return BOARD[id] || BOARD[0]; }
 
   return {
@@ -613,6 +753,7 @@ window.PBLifeData = (() => {
     BAD_EVENTS,
     COOP_EVENTS,
     BOSSES,
+    MID_BOSSES,
     BOARD,
     CHECKPOINT_TOWNS,
     BOSS_NODE_ID,
@@ -622,6 +763,7 @@ window.PBLifeData = (() => {
     getEquip,
     getSkill,
     getBoss,
+    getMidBoss,
     getNode
   };
 })();

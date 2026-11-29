@@ -592,6 +592,12 @@
         return;
       }
 
+      if ((action === 'town_tab') && (gameState.subPhase === 'town' || gameState.subPhase === 'town_wait')) {
+        gameState.shopTab = payload.tab || 'companion';
+        broadcastGameState('click');
+        return;
+      }
+
       if ((action === 'town_buy') && (gameState.subPhase === 'town' || gameState.subPhase === 'town_wait')) {
         const res = L.townBuy(gameState, pid, payload.category, payload.itemId);
         if (res.ok) broadcastGameState('buy');
@@ -654,14 +660,14 @@
       } else if (res.status === 'branch') {
         broadcastGameState('click');
       } else {
-        // Arrived at tile, town, or boss!
+        // Arrived at tile, town, midboss, or boss!
         const land = L.resolveLanding(gameState);
-        const sfx = land?.kind === 'boss'
+        const sfx = (land?.kind === 'boss' || land?.kind === 'midboss')
           ? 'bossRoar'
           : (land?.kind === 'town' ? 'town' : (land?.kind === 'bad' ? 'badEvent' : 'goodEvent'));
         broadcastGameState(sfx);
       }
-    }, 340);
+    }, 320);
   }
 
   // ==================== CPU AUTOMATION (HOST ONLY) ====================
@@ -773,7 +779,7 @@
         </div>
         <div class="p-tags-row">
           ${waitTag}
-          <span class="mini-tag">🚶仲間 ${p.companions.length}/${L.MAX_COMPANIONS}${compNames.length ? ': ' + compNames.join('・') : ''}</span>
+          <span class="mini-tag">🚶仲間 ${p.companions.length}人${compNames.length ? ': ' + compNames.join('・') : ''}</span>
           ${synTags}
         </div>
       `;
@@ -826,13 +832,20 @@
     if (st.subPhase === 'branch') {
       const active = st.players[st.activePid];
       const node = D.getNode(active.nodeId);
+      const bInfo = st.branchInfo || {
+        label: node.label || 'ルート分岐',
+        city: node.city || '',
+        branchLabels: node.branchLabels || ['ルート1', 'ルート2']
+      };
+      const opt0 = bInfo.branchLabels?.[0] || 'ルート1';
+      const opt1 = bInfo.branchLabels?.[1] || 'ルート2';
       card.className = 'modal-card';
       card.innerHTML = `
-        <div class="modal-title">🔀 ルート分岐！どちらの道へ進む？</div>
-        <p class="modal-body">${escapeHtml(active.name)} は分岐点に到着した！残り ${st.pendingSteps} マス進みます。</p>
+        <div class="modal-title">🔀 ${escapeHtml((bInfo.label || 'ルート分岐').replace('\n', ' '))}（${escapeHtml(bInfo.city || '分岐点')}）</div>
+        <p class="modal-body">${escapeHtml(active.name)} が分岐点に到着しました！（残り ${st.pendingSteps} マス）<br>${isMyTurn ? 'どちらの道へ進むか選んでください：' : `👀 ${escapeHtml(active.name)} がルートを選んでいます（全員で画面共有中）`}</p>
         <div class="modal-actions" style="justify-content:stretch;flex-direction:column;">
-          <button class="btn primary" id="btn-branch-0" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(node.branchLabels?.[0] || '上のルート')}</button>
-          <button class="btn accent" id="btn-branch-1" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(node.branchLabels?.[1] || '下のルート')}</button>
+          <button class="btn primary" id="btn-branch-0" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(opt0)}</button>
+          <button class="btn accent" id="btn-branch-1" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(opt1)}</button>
         </div>
       `;
       overlay.classList.remove('hidden');
@@ -879,6 +892,7 @@
     const node = D.getNode(p.nodeId);
     const shop = st.townShop;
     const isWait = st.subPhase === 'town_wait';
+    const activeTab = st.shopTab || 'companion';
     const card = $('modal-card');
     card.className = 'modal-card';
 
@@ -897,13 +911,13 @@
 
     card.innerHTML = `
       <div class="modal-title">🏘️ ${escapeHtml((node.label || '町').replace('\n', ' '))} — 💰 ${p.gold}G</div>
-      <p class="modal-body">${escapeHtml(p.name)} のお買い物＆準備タイム！全員がこの町に揃うと次のエリアへ進めます。</p>
+      <p class="modal-body">${escapeHtml(p.name)} のお買い物＆準備タイム！${isMyTurn ? '全員がこの町に揃うと次の大陸＆中ボスへ進めます。' : '👀 みんなでお買い物画面を共有中！'}</p>
       ${waitBar}
       <div class="shop-tabs">
-        <button class="shop-tab ${currentShopTab === 'companion' ? 'active' : ''}" data-tab="companion">🤝 仲間 (${p.companions.length}/${L.MAX_COMPANIONS})</button>
-        <button class="shop-tab ${currentShopTab === 'equipment' ? 'active' : ''}" data-tab="equipment">🛡️ 装備</button>
-        <button class="shop-tab ${currentShopTab === 'skill' ? 'active' : ''}" data-tab="skill">📘 スキル</button>
-        <button class="shop-tab ${currentShopTab === 'oda' ? 'active' : ''}" data-tab="oda">💝 ODA支援</button>
+        <button class="shop-tab ${activeTab === 'companion' ? 'active' : ''}" data-tab="companion">🤝 仲間 (${p.companions.length}人)</button>
+        <button class="shop-tab ${activeTab === 'equipment' ? 'active' : ''}" data-tab="equipment">🛡️ 装備</button>
+        <button class="shop-tab ${activeTab === 'skill' ? 'active' : ''}" data-tab="skill">📘 スキル・特急</button>
+        <button class="shop-tab ${activeTab === 'oda' ? 'active' : ''}" data-tab="oda">💝 ODA支援</button>
       </div>
       <div id="shop-items-grid" class="shop-grid"></div>
       <div class="modal-actions">
@@ -915,8 +929,9 @@
 
     card.querySelectorAll('.shop-tab').forEach(btn => {
       btn.onclick = () => {
-        currentShopTab = btn.dataset.tab;
-        renderTownModal(isMyTurn);
+        if (isMyTurn) {
+          dispatchAction('town_tab', { tab: btn.dataset.tab });
+        }
       };
     });
 
@@ -929,13 +944,13 @@
     }
 
     const grid = $('shop-items-grid');
-    if (currentShopTab === 'companion') {
+    if (activeTab === 'companion') {
       for (const cid of shop.companions) {
         const comp = D.getCompanion(cid);
         if (!comp) continue;
         const owned = p.companions.includes(cid);
         const price = L.getItemPrice(p, comp.cost);
-        const canBuy = isMyTurn && !owned && p.companions.length < L.MAX_COMPANIONS && p.gold >= price;
+        const canBuy = isMyTurn && !owned && p.gold >= price;
 
         const el = document.createElement('div');
         el.className = 'shop-item';
@@ -955,7 +970,7 @@
         el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'companion', itemId: cid });
         grid.appendChild(el);
       }
-    } else if (currentShopTab === 'equipment') {
+    } else if (activeTab === 'equipment') {
       for (const eid of shop.equipment) {
         const eq = D.getEquip(eid);
         if (!eq) continue;
@@ -975,7 +990,7 @@
         el.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'equipment', itemId: eid });
         grid.appendChild(el);
       }
-    } else if (currentShopTab === 'skill') {
+    } else if (activeTab === 'skill') {
       for (const sid of shop.skills) {
         const sk = D.getSkill(sid);
         if (!sk) continue;
@@ -1008,7 +1023,7 @@
       `;
       exCard.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'express' });
       grid.appendChild(exCard);
-    } else if (currentShopTab === 'oda') {
+    } else if (activeTab === 'oda') {
       const others = st.players.filter(pl => pl.pid !== p.pid);
       if (!others.length) {
         grid.innerHTML = '<div class="shop-item-desc">他のプレイヤーがいません。</div>';
@@ -1038,7 +1053,7 @@
     const b = st.battle;
     if (!b) return;
 
-    $('battle-boss-name').textContent = `💀 ${b.bossName}（Round ${b.round}）`;
+    $('battle-boss-name').textContent = `${b.isMidBoss ? '👹 中ボス' : '💀 ラスボス'}【${b.bossName}】（Round ${b.round}）`;
     $('battle-boss-hp-text').textContent = `${b.bossHp} / ${b.bossMaxHp}`;
     $('battle-boss-hp-fill').style.width = `${Math.max(0, (b.bossHp / b.bossMaxHp) * 100)}%`;
 

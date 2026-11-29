@@ -54,13 +54,16 @@ window.PBLifeView = (() => {
     window.addEventListener('resize', resize);
 
     if (!rafId) {
-      const loop = (ts) => {
-        const t = ts * 0.001;
+      const loop = () => {
+        const t = performance.now() * 0.001;
         lastNow = t;
         const st = getStateFn();
         if (st) {
-          if (st.phase === 'board') renderBoard(st, t);
-          else if (st.phase === 'battle') renderBattle(st, t);
+          if (isBattleAnimating() || st.phase === 'battle') {
+            renderBattle(st, t);
+          } else if (st.phase === 'board') {
+            renderBoard(st, t);
+          }
         }
         rafId = requestAnimationFrame(loop);
       };
@@ -75,8 +78,9 @@ window.PBLifeView = (() => {
     activeAnim = null;
     battleParticles.length = 0;
     battlePopups.length = 0;
-    cam.x = 2560;
-    cam.y = 440;
+    const startNode = D.getNode(0);
+    cam.x = startNode ? startNode.x : 2560;
+    cam.y = startNode ? startNode.y : 440;
     cam.overview = false;
     cam.manualPan = false;
   }
@@ -159,7 +163,7 @@ window.PBLifeView = (() => {
       let vp = visPlayers[p.pid];
       if (!vp) {
         vp = { x: target.x, y: target.y, moving: false, trailPts: [] };
-        for (let i = 0; i < 70; i++) vp.trailPts.push({ x: target.x - i * 2, y: target.y });
+        for (let i = 0; i < 240; i++) vp.trailPts.push({ x: target.x - i * 1.8, y: target.y });
         visPlayers[p.pid] = vp;
       }
       const dx = target.x - vp.x;
@@ -171,9 +175,9 @@ window.PBLifeView = (() => {
         vp.y += (dy / dist) * speed;
         vp.moving = true;
         const last = vp.trailPts[0];
-        if (!last || Math.hypot(vp.x - last.x, vp.y - last.y) >= 4.5) {
+        if (!last || Math.hypot(vp.x - last.x, vp.y - last.y) >= 4.0) {
           vp.trailPts.unshift({ x: vp.x, y: vp.y });
-          if (vp.trailPts.length > 100) vp.trailPts.length = 100;
+          if (vp.trailPts.length > 260) vp.trailPts.length = 260;
         }
       } else {
         vp.x = target.x;
@@ -183,14 +187,14 @@ window.PBLifeView = (() => {
     }
   }
 
-  // ==================== WORLD MAP BACKGROUND (4800 x 2400) ====================
+  // ==================== REALISTIC WORLD MAP BACKGROUND (4800 x 2400) ====================
   function drawContinent(ctx, pts, fill, stroke = '#ffffff') {
     if (!pts.length) return;
     ctx.save();
     ctx.beginPath();
-    pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y + 14); else ctx.lineTo(x, y + 14); });
+    pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y + 10); else ctx.lineTo(x, y + 10); });
     ctx.closePath();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
     ctx.fill();
 
     ctx.beginPath();
@@ -198,7 +202,7 @@ window.PBLifeView = (() => {
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = stroke;
     ctx.stroke();
@@ -206,134 +210,79 @@ window.PBLifeView = (() => {
   }
 
   function drawBoardBackground(ctx, t) {
-    // Rich Ocean Gradient
+    // Realistic Ocean Bathymetry Gradient
     const ocean = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-    ocean.addColorStop(0, '#38bdf8');
-    ocean.addColorStop(0.45, '#0ea5e9');
-    ocean.addColorStop(0.85, '#0284c7');
+    ocean.addColorStop(0, '#0284c7');
+    ocean.addColorStop(0.25, '#0ea5e9');
+    ocean.addColorStop(0.55, '#38bdf8');
+    ocean.addColorStop(0.85, '#0ea5e9');
     ocean.addColorStop(1, '#0369a1');
     ctx.fillStyle = ocean;
     ctx.fillRect(-500, -500, WORLD_W + 1000, WORLD_H + 1000);
 
-    // Map Latitude & Longitude Grid
+    // Map Latitude & Longitude Graticule
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
-    ctx.lineWidth = 2.5;
-    for (let x = 0; x <= WORLD_W; x += 300) {
-      ctx.beginPath(); ctx.moveTo(x, -300); ctx.lineTo(x, WORLD_H + 300); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 2;
+    for (let lon = -150; lon <= 180; lon += 30) {
+      const [gx] = window.PBWorldMap ? window.PBWorldMap.project(lon, 0) : [0, 0];
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke();
     }
-    for (let y = 0; y <= WORLD_H; y += 300) {
-      ctx.beginPath(); ctx.moveTo(-300, y); ctx.lineTo(WORLD_W + 300, y); ctx.stroke();
+    for (let lat = -60; lat <= 75; lat += 15) {
+      const [, gy] = window.PBWorldMap ? window.PBWorldMap.project(0, lat) : [0, 0];
+      ctx.save();
+      if (lat === 0) {
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+        ctx.setLineDash([14, 10]);
+        ctx.lineWidth = 3;
+      }
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke();
+      ctx.restore();
     }
 
     // Animated Ocean Waves
-    ctx.strokeStyle = 'rgba(224, 242, 254, 0.34)';
-    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.30)';
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     for (let i = 0; i < 65; i++) {
-      const wx = ((i * 317 + Math.sin(t * 0.7 + i) * 20) % WORLD_W);
+      const wx = ((i * 317 + Math.sin(t * 0.7 + i) * 18) % WORLD_W);
       const wy = ((i * 229) % WORLD_H);
       ctx.beginPath();
-      ctx.arc(wx, wy, 16, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.arc(wx, wy, 15, Math.PI * 0.15, Math.PI * 0.85);
       ctx.stroke();
     }
     ctx.restore();
 
-    // === DETAILED WORLD CONTINENTS ===
-    // North America
-    drawContinent(ctx, [
-      [280, 290], [640, 200], [1160, 230], [1480, 380], [1390, 680],
-      [1260, 810], [1040, 910], [970, 1120], [820, 1180], [660, 1020],
-      [510, 830], [420, 560]
-    ], '#86efac', '#dcfce7');
-
-    // Greenland
-    drawContinent(ctx, [
-      [1460, 110], [1740, 100], [1810, 250], [1610, 330], [1450, 240]
-    ], '#f1f5f9', '#ffffff');
-
-    // Iceland
-    drawContinent(ctx, [
-      [1600, 315], [1690, 310], [1705, 365], [1610, 375]
-    ], '#e0f2fe', '#ffffff');
-
-    // South America
-    drawContinent(ctx, [
-      [980, 1210], [1230, 1235], [1560, 1460], [1640, 1690], [1490, 1980],
-      [1310, 2190], [1160, 2110], [1080, 1820], [995, 1510], [930, 1340]
-    ], '#4ade80', '#dcfce7');
-
-    // UK & Ireland
-    drawContinent(ctx, [
-      [2110, 360], [2200, 355], [2225, 455], [2130, 470]
-    ], '#bef264', '#ecfccb');
-
-    // Europe (Mainland + Scandinavia)
-    drawContinent(ctx, [
-      [2040, 510], [2210, 450], [2340, 330], [2480, 210], [2760, 220],
-      [2840, 430], [2780, 640], [2670, 800], [2500, 770], [2340, 815],
-      [2160, 795], [1985, 745], [2005, 600]
-    ], '#a3e635', '#ecfccb');
-
-    // Africa
-    drawContinent(ctx, [
-      [2050, 910], [2390, 860], [2760, 910], [2950, 1140], [2860, 1490],
-      [2680, 1890], [2490, 1980], [2340, 1730], [2230, 1430], [2020, 1210]
-    ], '#fde047', '#fef9c3');
-
-    // Middle East / Arabian Peninsula
-    drawContinent(ctx, [
-      [2780, 870], [3070, 890], [3210, 1080], [3040, 1240], [2850, 1120]
-    ], '#fcd34d', '#fef3c7');
-
-    // Asia (Mainland + India + SE Asia)
-    drawContinent(ctx, [
-      [2840, 280], [3380, 220], [4050, 260], [4460, 420], [4350, 770],
-      [4140, 1020], [3970, 1340], [3850, 1450], [3720, 1280], [3580, 1140],
-      [3410, 1320], [3250, 1110], [3080, 920], [2830, 740]
-    ], '#6ee7b7', '#d1fae5');
-
-    // Japan Islands
-    drawContinent(ctx, [
-      [4375, 725], [4480, 760], [4495, 935], [4390, 975], [4335, 865]
-    ], '#fda4af', '#ffe4e6');
-
-    // Australia / Oceania
-    drawContinent(ctx, [
-      [3780, 1570], [4160, 1510], [4430, 1660], [4395, 1940], [4080, 2040],
-      [3760, 1940], [3700, 1730]
-    ], '#fdba74', '#ffedd5');
-
-    // Hawaii Islands
-    drawContinent(ctx, [
-      [2995, 1340], [3095, 1335], [3105, 1395], [3005, 1400]
-    ], '#86efac', '#dcfce7');
-
-    // Antarctica
-    drawContinent(ctx, [
-      [750, 2290], [2100, 2255], [3600, 2275], [4200, 2340], [4150, 2460], [720, 2460]
-    ], '#e2e8f0', '#ffffff');
-
-    // Continent & Ocean Watermarks
-    ctx.save();
-    ctx.font = '900 48px "M PLUS Rounded 1c", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    const labels = [
-      ['EUROPE', 2460, 315, 'rgba(20, 83, 45, 0.35)'],
-      ['AFRICA', 2480, 1680, 'rgba(146, 64, 14, 0.35)'],
-      ['ASIA', 3620, 480, 'rgba(6, 78, 59, 0.35)'],
-      ['OCEANIA', 4060, 1800, 'rgba(154, 52, 18, 0.38)'],
-      ['NORTH AMERICA', 880, 460, 'rgba(20, 83, 45, 0.35)'],
-      ['SOUTH AMERICA', 1240, 1720, 'rgba(20, 83, 45, 0.35)'],
-      ['🌊 PACIFIC OCEAN', 2860, 1780, 'rgba(255, 255, 255, 0.32)'],
-      ['🌊 ATLANTIC OCEAN', 1660, 1080, 'rgba(255, 255, 255, 0.32)'],
-      ['🌊 INDIAN OCEAN', 3320, 1660, 'rgba(255, 255, 255, 0.32)']
-    ];
-    for (const [text, lx, ly, col] of labels) {
-      ctx.fillStyle = col;
-      ctx.fillText(text, lx, ly);
+    // Draw Realistic Coastlines from PBWorldMap
+    if (window.PBWorldMap && window.PBWorldMap.PROJECTED_LANDMASSES) {
+      for (const lm of window.PBWorldMap.PROJECTED_LANDMASSES) {
+        drawContinent(ctx, lm.pts, lm.fill, lm.stroke);
+      }
     }
-    ctx.restore();
+
+    // Continent & Ocean Labels (positioned via real lon/lat)
+    if (window.PBWorldMap) {
+      const P = window.PBWorldMap.project;
+      ctx.save();
+      ctx.font = '900 42px "M PLUS Rounded 1c", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const labels = [
+        ['NORTH AMERICA', ...P(-100, 48), 'rgba(20, 83, 45, 0.36)'],
+        ['SOUTH AMERICA', ...P(-60, -16), 'rgba(20, 83, 45, 0.36)'],
+        ['EUROPE', ...P(18, 56), 'rgba(20, 83, 45, 0.36)'],
+        ['AFRICA', ...P(22, 6), 'rgba(146, 64, 14, 0.36)'],
+        ['ASIA', ...P(95, 52), 'rgba(6, 78, 59, 0.36)'],
+        ['AUSTRALIA', ...P(134, -26), 'rgba(154, 52, 18, 0.38)'],
+        ['🌊 ATLANTIC OCEAN', ...P(-35, 22), 'rgba(255, 255, 255, 0.36)'],
+        ['🌊 INDIAN OCEAN', ...P(78, -22), 'rgba(255, 255, 255, 0.36)'],
+        ['🌊 PACIFIC OCEAN', ...P(-145, -10), 'rgba(255, 255, 255, 0.36)']
+      ];
+      for (const [text, lx, ly, col] of labels) {
+        ctx.fillStyle = col;
+        ctx.fillText(text, lx, ly);
+      }
+      ctx.restore();
+    }
   }
 
   function drawCityPlate(ctx, x, y, text, isTown = false) {
@@ -552,49 +501,51 @@ window.PBLifeView = (() => {
       return;
     }
     const ev = battleQueue.shift();
-    const duration = ev.kind === 'unite' ? 1.35 : (ev.kind === 'boss_aoe' ? 0.95 : 0.72);
-    activeAnim = { ev, startTime: lastNow || performance.now() * 0.001, duration, hitFired: false };
+    const duration = ev.kind === 'unite' ? 1.45 : (ev.kind === 'boss_aoe' ? 1.05 : 0.85);
+    activeAnim = { ev, startTime: performance.now() * 0.001, duration, hitFired: false };
     if (battleOnStepStart) battleOnStepStart(ev);
   }
 
-  function spawnBurst(x, y, color, count = 18) {
+  function spawnBurst(x, y, color, count = 20) {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 2.5 + Math.random() * 6.5;
+      const spd = 2.5 + Math.random() * 7.0;
       battleParticles.push({
         x, y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 1.5,
         color,
         size: 4 + Math.random() * 6,
-        life: 0.65,
-        maxLife: 0.65
+        life: 0.7,
+        maxLife: 0.7
       });
     }
   }
 
   function spawnPopup(x, y, text, color = '#fde047', size = 28) {
-    battlePopups.push({ x, y, text, color, size, life: 1.15, maxLife: 1.15 });
+    battlePopups.push({ x, y, text, color, size, life: 1.25, maxLife: 1.25 });
   }
 
   function getBattlePositions(state, w, h) {
     const bossPos = { x: w * 0.77, y: h * 0.52, r: Math.min(w, h) * 0.17 };
     const playersPos = [];
     const count = state.players.length;
-    const startY = h * 0.30;
-    const spanY = h * 0.50;
-    const pr = Math.min(w, h) * 0.065;
+    const startY = h * 0.28;
+    const spanY = h * 0.52;
+    const pr = Math.min(w, h) * 0.064;
 
     for (let i = 0; i < count; i++) {
       const p = state.players[i];
-      const py = count === 1 ? h * 0.55 : startY + (i / (count - 1)) * spanY;
-      const px = w * 0.27;
+      const py = count === 1 ? h * 0.54 : startY + (i / (count - 1)) * spanY;
+      const px = w * 0.29;
       const comps = [];
       for (let ci = 0; ci < p.companions.length; ci++) {
+        const col = ci % 5;
+        const row = Math.floor(ci / 5);
         comps.push({
-          x: px - (ci + 1) * pr * 1.18,
-          y: py + (ci % 2 === 0 ? 5 : -5),
-          r: pr * 0.6
+          x: px - (col + 1) * pr * 1.08,
+          y: py + (row === 0 ? (col % 2 === 0 ? 5 : -5) : (row * pr * 0.95)),
+          r: pr * 0.54
         });
       }
       playersPos.push({ pid: p.pid, x: px, y: py, r: pr, comps });
@@ -823,52 +774,142 @@ window.PBLifeView = (() => {
       });
     }
 
-    // Draw Flying Projectiles (Player skills / Boss beams / Boss AOE meteors!)
-    if (ev && animProg < 0.55) {
-      const pT = Math.min(1, animProg / 0.48);
-      if (ev.kind === 'projectile') {
-        const sp = playersPos[ev.actorPid];
-        if (sp) {
-          const fx = sp.x + (bossPos.x - sp.x) * pT;
-          const fy = sp.y + (bossPos.y - sp.y) * pT - Math.sin(pT * Math.PI) * 75;
-          battleCtx.save();
-          battleCtx.font = `${Math.round(36 * dpr * 0.75)}px sans-serif`;
-          battleCtx.textAlign = 'center';
-          battleCtx.textBaseline = 'middle';
-          battleCtx.fillText(ev.icon || '💥', fx, fy);
-          battleCtx.restore();
+    // Draw Dramatic Attack / Skill / Heal / Buff FX!
+    if (ev) {
+      // 1. Flying projectiles (0..0.52)
+      if (animProg < 0.55) {
+        const pT = Math.min(1, animProg / 0.48);
+        if (ev.kind === 'projectile') {
+          const sp = playersPos[ev.actorPid];
+          if (sp) {
+            const fx = sp.x + (bossPos.x - sp.x) * pT;
+            const fy = sp.y + (bossPos.y - sp.y) * pT - Math.sin(pT * Math.PI) * 85;
+            battleCtx.save();
+            // Energy glow trail
+            const g = battleCtx.createRadialGradient(fx, fy, 4, fx, fy, 34);
+            g.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+            g.addColorStop(0.5, 'rgba(249, 115, 22, 0.55)');
+            g.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            battleCtx.fillStyle = g;
+            battleCtx.beginPath();
+            battleCtx.arc(fx, fy, 34, 0, Math.PI * 2);
+            battleCtx.fill();
+
+            battleCtx.font = `${Math.round(42 * dpr * 0.75)}px sans-serif`;
+            battleCtx.textAlign = 'center';
+            battleCtx.textBaseline = 'middle';
+            battleCtx.fillText(ev.icon || '💥', fx, fy);
+            battleCtx.restore();
+          }
+        } else if (ev.kind === 'boss_projectile') {
+          const tp = playersPos[ev.targetPid];
+          if (tp) {
+            const fx = bossPos.x + (tp.x - bossPos.x) * pT;
+            const fy = bossPos.y + (tp.y - bossPos.y) * pT;
+            battleCtx.save();
+            battleCtx.strokeStyle = '#ef4444';
+            battleCtx.lineWidth = 18;
+            battleCtx.lineCap = 'round';
+            battleCtx.beginPath();
+            battleCtx.moveTo(bossPos.x - bossPos.r * 0.4, bossPos.y);
+            battleCtx.lineTo(fx, fy);
+            battleCtx.stroke();
+            battleCtx.strokeStyle = '#fef08a';
+            battleCtx.lineWidth = 6;
+            battleCtx.stroke();
+            battleCtx.restore();
+          }
+        } else if (ev.kind === 'boss_aoe') {
+          for (const hit of (ev.hits || [])) {
+            const tp = playersPos[hit.pid];
+            if (!tp) continue;
+            const sx = tp.x + 150;
+            const sy = tp.y - 210;
+            const fx = sx + (tp.x - sx) * pT;
+            const fy = sy + (tp.y - sy) * pT;
+            battleCtx.save();
+            battleCtx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+            battleCtx.lineWidth = 8;
+            battleCtx.beginPath();
+            battleCtx.moveTo(sx, sy);
+            battleCtx.lineTo(fx, fy);
+            battleCtx.stroke();
+            battleCtx.font = `${Math.round(38 * dpr * 0.75)}px sans-serif`;
+            battleCtx.textAlign = 'center';
+            battleCtx.textBaseline = 'middle';
+            battleCtx.fillText(ev.icon || '☄️', fx, fy);
+            battleCtx.restore();
+          }
         }
-      } else if (ev.kind === 'boss_projectile') {
-        const tp = playersPos[ev.targetPid];
-        if (tp) {
-          const fx = bossPos.x + (tp.x - bossPos.x) * pT;
-          const fy = bossPos.y + (tp.y - bossPos.y) * pT;
+      }
+
+      // 2. Impact Shockwave & Slash Cross (0.45..0.92)
+      if (animProg >= 0.44 && animProg <= 0.94) {
+        const iT = (animProg - 0.44) / 0.50;
+        if (ev.kind === 'ram' || ev.kind === 'projectile') {
           battleCtx.save();
-          battleCtx.strokeStyle = '#ef4444';
-          battleCtx.lineWidth = 14;
-          battleCtx.lineCap = 'round';
+          battleCtx.globalAlpha = Math.max(0, 1 - iT);
+          // Expanding shockwave ring
+          battleCtx.strokeStyle = ev.isCrit ? '#fde047' : '#ffffff';
+          battleCtx.lineWidth = 8 * (1 - iT) + 2;
           battleCtx.beginPath();
-          battleCtx.moveTo(bossPos.x - bossPos.r * 0.5, bossPos.y);
-          battleCtx.lineTo(fx, fy);
+          battleCtx.arc(bossPos.x, bossPos.y, bossPos.r * (0.5 + iT * 1.35), 0, Math.PI * 2);
           battleCtx.stroke();
+          // Cross slash lines
+          const sl = bossPos.r * 1.15;
           battleCtx.strokeStyle = '#fef08a';
-          battleCtx.lineWidth = 5;
+          battleCtx.lineWidth = 7;
+          battleCtx.beginPath();
+          battleCtx.moveTo(bossPos.x - sl, bossPos.y - sl * 0.7);
+          battleCtx.lineTo(bossPos.x + sl, bossPos.y + sl * 0.7);
+          battleCtx.moveTo(bossPos.x + sl, bossPos.y - sl * 0.7);
+          battleCtx.lineTo(bossPos.x - sl, bossPos.y + sl * 0.7);
           battleCtx.stroke();
           battleCtx.restore();
+        } else if (ev.kind === 'boss_ram' || ev.kind === 'boss_projectile') {
+          const tp = playersPos[ev.targetPid];
+          if (tp) {
+            battleCtx.save();
+            battleCtx.globalAlpha = Math.max(0, 1 - iT);
+            battleCtx.strokeStyle = '#ef4444';
+            battleCtx.lineWidth = 7 * (1 - iT) + 2;
+            battleCtx.beginPath();
+            battleCtx.arc(tp.x, tp.y, tp.r * (0.6 + iT * 1.6), 0, Math.PI * 2);
+            battleCtx.stroke();
+            battleCtx.restore();
+          }
         }
-      } else if (ev.kind === 'boss_aoe') {
-        for (const hit of (ev.hits || [])) {
-          const tp = playersPos[hit.pid];
-          if (!tp) continue;
-          const sx = tp.x + 140;
-          const sy = tp.y - 190;
-          const fx = sx + (tp.x - sx) * pT;
-          const fy = sy + (tp.y - sy) * pT;
+      }
+
+      // 3. Heal Light Pillars (0.15..0.95)
+      if (ev.kind === 'heal' && animProg > 0.15) {
+        const hT = Math.sin(Math.min(1, (animProg - 0.15) / 0.8) * Math.PI);
+        const targets = ev.targetPid === 'all' ? playersPos : [playersPos[ev.targetPid]].filter(Boolean);
+        for (const tp of targets) {
           battleCtx.save();
-          battleCtx.font = `${Math.round(34 * dpr * 0.75)}px sans-serif`;
-          battleCtx.textAlign = 'center';
-          battleCtx.textBaseline = 'middle';
-          battleCtx.fillText(ev.icon || '☄️', fx, fy);
+          battleCtx.globalAlpha = hT * 0.55;
+          const hg = battleCtx.createLinearGradient(0, tp.y - tp.r * 2.5, 0, tp.y + tp.r);
+          hg.addColorStop(0, 'rgba(74, 222, 128, 0)');
+          hg.addColorStop(0.5, 'rgba(74, 222, 128, 0.85)');
+          hg.addColorStop(1, 'rgba(134, 239, 172, 0.2)');
+          battleCtx.fillStyle = hg;
+          battleCtx.fillRect(tp.x - tp.r * 0.85, tp.y - tp.r * 2.4, tp.r * 1.7, tp.r * 3.4);
+          battleCtx.restore();
+        }
+      }
+
+      // 4. Buff Shield Rings (0.15..0.95)
+      if ((ev.kind === 'buff' || ev.kind === 'boss_buff') && animProg > 0.15) {
+        const bT = Math.min(1, (animProg - 0.15) / 0.8);
+        const targets = ev.kind === 'boss_buff' ? [bossPos] : playersPos;
+        for (const tp of targets) {
+          battleCtx.save();
+          battleCtx.globalAlpha = Math.max(0, 1 - bT);
+          battleCtx.strokeStyle = '#38bdf8';
+          battleCtx.lineWidth = 6;
+          battleCtx.beginPath();
+          battleCtx.arc(tp.x, tp.y, tp.r * (0.9 + bT * 0.85), 0, Math.PI * 2);
+          battleCtx.stroke();
           battleCtx.restore();
         }
       }

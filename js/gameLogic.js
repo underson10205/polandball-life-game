@@ -1,7 +1,7 @@
 // Core Game Logic & State Management for Polandball Life Game
 window.PBLifeLogic = (() => {
   const D = window.PBLifeData;
-  const MAX_COMPANIONS = 5;
+  const MAX_COMPANIONS = 999; // Unlimited companions!
 
   function randInt(min, max) {
     return min + Math.floor(Math.random() * (max - min + 1));
@@ -175,15 +175,18 @@ window.PBLifeLogic = (() => {
       subPhase: 'roll', // 'roll' | 'branch' | 'event' | 'town' | 'town_wait'
       pendingSteps: 0,
       lastDice: null,
-      checkpointStage: 0, // 0: heading to Town1(16), 1: Town2(32), 2: Town3(47), 3: Boss(48)
+      checkpointStage: 0,
       uniteGauge: 20,
       bossId: chosenBoss,
+      defeatedMidBosses: [],
       players,
-      townShop: null, // Generated per town visit
+      townShop: null,
+      shopTab: 'companion', // Shared across all multiplayer screens!
+      branchInfo: null,     // Shared across all multiplayer screens!
       modal: null,
       battle: null,
       awards: null,
-      logs: [`🎲 「ポーランドボール 人生ゲーム」スタート！全員で協力してラスボスを倒そう！`]
+      logs: [`🎲 「ポーランドボール 人生ゲーム」スタート！全員で協力して世界を一周し、中ボス・ラスボスを倒そう！`]
     };
   }
 
@@ -225,22 +228,9 @@ window.PBLifeLogic = (() => {
     // If waiting at checkpoint town for other players
     if (p.waitingAtTown !== null) {
       state.subPhase = 'town_wait';
+      state.shopTab = 'companion';
       state.townShop = generateTownShop(D.getNode(p.waitingAtTown).townTier || 1);
       return { waitingAtTown: true };
-    }
-
-    if (p.skipTurns > 0) {
-      p.skipTurns--;
-      const msg = `${D.getCountry(p.countryId).flag} ${p.name} は足止め中で1回休み…（残り${p.skipTurns}ターン）`;
-      addLog(state, msg);
-      state.modal = {
-        kind: 'bad',
-        title: '⏸️ 1回休み',
-        body: msg,
-        effects: ['次のターンからまた進めます！']
-      };
-      state.subPhase = 'event';
-      return { skipped: true };
     }
 
     const doExpress = useExpress && (p.expressTickets || 0) > 0;
@@ -256,7 +246,7 @@ window.PBLifeLogic = (() => {
     return { roll, rolls, usedExpress: doExpress };
   }
 
-  // Advances 1 step; returns status: 'moved' | 'branch' | 'arrived_town' | 'arrived_land'
+  // Advances 1 step; returns status: 'moved' | 'branch' | 'arrived_town' | 'arrived_midboss' | 'arrived_boss' | 'arrived_land'
   function stepPlayerOnce(state) {
     const p = state.players[state.activePid];
     if (!p || state.pendingSteps <= 0) return { status: 'done' };
@@ -269,13 +259,19 @@ window.PBLifeLogic = (() => {
 
     if (curNode.next.length > 1) {
       state.subPhase = 'branch';
+      state.branchInfo = {
+        nodeId: curNode.id,
+        label: curNode.label || 'ルート分岐',
+        city: curNode.city || '',
+        branchLabels: curNode.branchLabels || ['ルート1', 'ルート2']
+      };
       return { status: 'branch', node: curNode };
     }
 
     const nextId = curNode.next[0];
     p.nodeId = nextId;
     p.trail.unshift(nextId);
-    if (p.trail.length > 12) p.trail.length = 12;
+    if (p.trail.length > 40) p.trail.length = 40;
     state.pendingSteps--;
 
     const nextNode = D.getNode(nextId);
@@ -283,6 +279,11 @@ window.PBLifeLogic = (() => {
     if (nextNode.type === 'town') {
       state.pendingSteps = 0;
       return { status: 'arrived_town', nodeId: nextId };
+    }
+    // Stop automatically at undefeated mid-bosses!
+    if (nextNode.type === 'midboss' && nextNode.midBossId && !(state.defeatedMidBosses || []).includes(nextNode.midBossId)) {
+      state.pendingSteps = 0;
+      return { status: 'arrived_midboss', nodeId: nextId };
     }
     if (nextNode.type === 'boss') {
       state.pendingSteps = 0;
@@ -302,10 +303,11 @@ window.PBLifeLogic = (() => {
     const nextId = curNode.next[idx];
     p.nodeId = nextId;
     p.trail.unshift(nextId);
-    if (p.trail.length > 12) p.trail.length = 12;
+    if (p.trail.length > 40) p.trail.length = 40;
     state.pendingSteps = Math.max(0, state.pendingSteps - 1);
     const label = (curNode.branchLabels && curNode.branchLabels[idx]) || `ルート${idx + 1}`;
     addLog(state, `🔀 ${p.name} は「${label}」を選んだ！`);
+    state.branchInfo = null;
     state.subPhase = 'moving';
     return true;
   }
@@ -359,6 +361,23 @@ window.PBLifeLogic = (() => {
       return { kind: 'boss' };
     }
 
+    if (node.type === 'midboss') {
+      if (node.midBossId && !(state.defeatedMidBosses || []).includes(node.midBossId)) {
+        startMidBossBattle(state, node.midBossId);
+        return { kind: 'midboss' };
+      }
+      state.modal = {
+        kind: 'good',
+        title: '🏆 突破済みの中ボス拠点！',
+        body: 'この中ボスはすでにみんなで協力して撃破済み！勝利の記念ボーナスをもらった！',
+        effects: ['💰 +300G 獲得！']
+      };
+      p.gold += 300;
+      p.stats.totalGoldEarned += 300;
+      state.subPhase = 'event';
+      return state.modal;
+    }
+
     if (node.type === 'town') {
       const bonus = Math.round((350 * tier) * (1 + st.goldBonus));
       p.gold += bonus;
@@ -366,6 +385,7 @@ window.PBLifeLogic = (() => {
       p.hp = st.maxHp;
       p.mp = st.maxMp;
       p.waitingAtTown = node.id;
+      state.shopTab = 'companion';
       state.townShop = generateTownShop(node.townTier || tier);
       state.subPhase = 'town';
       addLog(state, `🏘️ ${c.flag} ${p.name} が【${node.label.replace('\n', ' ')}】に到着！到達ボーナス +${bonus}G & HP/MP全回復！`);
@@ -400,16 +420,16 @@ window.PBLifeLogic = (() => {
         };
         addLog(state, `🤝 ${p.name} のパーティに【${comp.name}】が仲間入り！`);
       } else {
-        const gain = 500 * tier;
+        const gain = 550 * tier;
         p.gold += gain;
         p.stats.totalGoldEarned += gain;
         state.modal = {
           kind: 'good',
           title: '🤝 友好国からの差し入れ！',
-          body: '仲間が満員（最大5人）のため、代わりに旅費の支援を受け取った！',
+          body: 'この地域の仲間が全員集合済みのため、代わりに旅費の支援を受け取った！',
           effects: [`+${gain}G 獲得！`]
         };
-        addLog(state, `🤝 ${p.name} は仲間満員ボーナスで +${gain}G 獲得！`);
+        addLog(state, `🤝 ${p.name} は友好国からの差し入れで +${gain}G 獲得！`);
       }
       state.subPhase = 'event';
       return state.modal;
@@ -740,7 +760,48 @@ window.PBLifeLogic = (() => {
     return { transitionedToBoss: false };
   }
 
-  // === FINAL BOSS BATTLE ===
+  // === MID-BOSS & FINAL BOSS BATTLES ===
+  function startMidBossBattle(state, midBossId) {
+    const boss = D.getMidBoss(midBossId);
+    const n = state.players.length;
+    const bossMaxHp = boss.baseHp + boss.hpPerExtraPlayer * (n - 1);
+    const bossAtk = boss.baseAtk + boss.atkPerExtraPlayer * (n - 1);
+
+    for (const p of state.players) {
+      const st = computeStats(p);
+      p.hp = st.maxHp;
+      p.mp = st.maxMp;
+      p.buffs = { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false };
+    }
+
+    state.phase = 'battle';
+    state.battle = {
+      isMidBoss: true,
+      midBossId: boss.id,
+      rewardGold: boss.rewardGold || 700,
+      bossId: boss.id,
+      bossName: boss.name,
+      bossBallId: boss.ballId,
+      bossHp: bossMaxHp,
+      bossMaxHp,
+      bossAtk,
+      bossDef: boss.def,
+      bossDebuffAtk: 0,
+      bossDebuffDef: 0,
+      bossShieldTurns: 0,
+      bossTurnCount: 0,
+      actingPid: 0,
+      round: 1,
+      winner: null,
+      lastEffect: null,
+      logs: [
+        `👹 中ボス【${boss.name}】が現れた！（参加人数${n}人調整：HP ${bossMaxHp}）`,
+        boss.intro
+      ]
+    };
+    addLog(state, `👹 中ボス戦スタート！全員で【${boss.name}】を撃破せよ！`);
+  }
+
   function startBossBattle(state) {
     const boss = D.getBoss(state.bossId);
     const n = state.players.length;
@@ -758,6 +819,7 @@ window.PBLifeLogic = (() => {
 
     state.phase = 'battle';
     state.battle = {
+      isMidBoss: false,
       bossId: boss.id,
       bossName: boss.name,
       bossBallId: boss.ballId,
@@ -981,9 +1043,37 @@ window.PBLifeLogic = (() => {
     if (b.bossHp <= 0) {
       b.bossHp = 0;
       b.winner = 'players';
-      addBattleLog(state, `🎉 ラスボス【${b.bossName}】を撃破！！世界は救われた！！`);
-      finalizeResult(state, true);
-      return { ok: true, sound: 'victory', finished: true, animEvents };
+      if (b.isMidBoss) {
+        if (!state.defeatedMidBosses) state.defeatedMidBosses = [];
+        if (b.midBossId && !state.defeatedMidBosses.includes(b.midBossId)) {
+          state.defeatedMidBosses.push(b.midBossId);
+        }
+        const reward = b.rewardGold || 700;
+        for (const pl of state.players) {
+          pl.gold += reward;
+          pl.stats.totalGoldEarned += reward;
+          const pst = computeStats(pl);
+          pl.hp = pst.maxHp;
+          pl.mp = pst.maxMp;
+          pl.buffs = { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false };
+        }
+        state.uniteGauge = Math.min(100, state.uniteGauge + 20);
+        addBattleLog(state, `🎉 中ボス【${b.bossName}】を撃破！！全員に +${reward}G ＆ 連帯ゲージ+20%！`);
+        addLog(state, `🎉 中ボス【${b.bossName}】をみんなで撃破！全員に +${reward}G！`);
+        state.phase = 'board';
+        state.subPhase = 'event';
+        state.modal = {
+          kind: 'coop',
+          title: `🎉 中ボス【${b.bossName}】撃破！！`,
+          body: 'みんなの協力プレイで見事勝利！豪華な討伐報酬を獲得し、世界一周の旅へ戻ります！',
+          effects: [`全員に 💰 +${reward}G 獲得！`, '全員 HP/MP 全回復！', '🌟 連帯ゲージ +20%！']
+        };
+        return { ok: true, sound: 'victory', finished: true, animEvents };
+      } else {
+        addBattleLog(state, `🎉 ラスボス【${b.bossName}】を撃破！！世界は救われた！！`);
+        finalizeResult(state, true);
+        return { ok: true, sound: 'victory', finished: true, animEvents };
+      }
     }
 
     advanceBattleTurn(state, animEvents);
@@ -992,7 +1082,6 @@ window.PBLifeLogic = (() => {
 
   function advanceBattleTurn(state, animEvents) {
     const b = state.battle;
-    // Find next alive player in this round
     let nextPid = b.actingPid + 1;
     while (nextPid < state.players.length && state.players[nextPid].hp <= 0) {
       nextPid++;
@@ -1003,16 +1092,14 @@ window.PBLifeLogic = (() => {
       return;
     }
 
-    // All players acted -> Boss Turn!
     executeBossTurn(state, animEvents);
   }
 
   function executeBossTurn(state, animEvents) {
     const b = state.battle;
-    const bossData = D.getBoss(b.bossId);
+    const bossData = b.isMidBoss ? D.getMidBoss(b.bossId) : D.getBoss(b.bossId);
     b.bossTurnCount++;
 
-    // Every 3rd turn, boss uses heavy AOE skill!
     const sk = (b.bossTurnCount % 3 === 0)
       ? bossData.skills[3]
       : pick(bossData.skills.slice(0, 3));
@@ -1035,11 +1122,10 @@ window.PBLifeLogic = (() => {
       target.hp = Math.max(0, target.hp - dmg);
       addBattleLog(state, `💀 ${b.bossName} の【${sk.name}】！${target.name} に ${dmg} ダメージ！${target.hp <= 0 ? '（戦闘不能！）' : ''}`);
       animEvents.push({
-        kind: sk.name.includes('バイト') ? 'boss_ram' : 'boss_projectile',
+        kind: (sk.name.includes('バイト') || sk.name.includes('突撃') || sk.name.includes('キック')) ? 'boss_ram' : 'boss_projectile',
         targetPid: target.pid, dmg, icon: '🔴', label: `${b.bossName} の ${sk.name}！`, sound: 'bossRoar'
       });
     } else {
-      // AOE or heavy_aoe or aoe_debuff -> animate boss attack hitting all alive players!
       const dmgList = [];
       const hits = [];
       for (const target of alive) {
@@ -1057,7 +1143,6 @@ window.PBLifeLogic = (() => {
       });
     }
 
-    // Tick buffs & MP natural regen
     if (b.bossDebuffAtk > 0) b.bossDebuffAtk--;
     if (b.bossDebuffDef > 0) b.bossDebuffDef--;
     if (b.bossShieldTurns > 0) b.bossShieldTurns--;
@@ -1077,12 +1162,34 @@ window.PBLifeLogic = (() => {
     // Check defeat
     if (state.players.every(pl => pl.hp <= 0)) {
       b.winner = 'boss';
+      if (b.isMidBoss) {
+        // Family-friendly mid-boss defeat: heal & recover on board!
+        if (!state.defeatedMidBosses) state.defeatedMidBosses = [];
+        if (b.midBossId && !state.defeatedMidBosses.includes(b.midBossId)) {
+          state.defeatedMidBosses.push(b.midBossId);
+        }
+        for (const pl of state.players) {
+          const pst = computeStats(pl);
+          pl.hp = pst.maxHp;
+          pl.mp = pst.maxMp;
+          pl.buffs = { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false };
+        }
+        addLog(state, `💔 中ボス【${b.bossName}】に苦戦したが、国際救助隊の支援で立て直して旅を再開！`);
+        state.phase = 'board';
+        state.subPhase = 'event';
+        state.modal = {
+          kind: 'bad',
+          title: `💔 中ボス【${b.bossName}】に惜敗…`,
+          body: '国際救助隊が駆けつけて全員を全回復してくれた！さらに仲間と装備を鍛えてラスボスに備えよう！',
+          effects: ['全員 HP/MP 全回復で旅を再開！']
+        };
+        return;
+      }
       addBattleLog(state, `💔 全員が力尽きた…【${b.bossName}】に敗北してしまった…`);
       finalizeResult(state, false);
       return;
     }
 
-    // Next round: first alive player
     b.round++;
     b.actingPid = state.players.findIndex(pl => pl.hp > 0);
   }
