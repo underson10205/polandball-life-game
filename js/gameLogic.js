@@ -1117,7 +1117,7 @@ window.PBLifeLogic = (() => {
       });
     } else if (actionType === 'guard') {
       p.buffs.guarding = true;
-      const mpGain = Math.min(st.maxMp - p.mp, 8);
+      const mpGain = Math.min(st.maxMp - p.mp, Math.max(10, Math.round(st.maxMp * 0.18)));
       p.mp += mpGain;
       state.uniteGauge = Math.min(100, state.uniteGauge + 8);
       b.lastEffect = { type: 'buff', actorPid: pid };

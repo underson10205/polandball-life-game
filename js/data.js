@@ -323,26 +323,26 @@ window.PBLifeData = (() => {
   ];
 
   const SKILLS = [
-    // Starting & Tier 1
-    { id: 'plunger_strike', name: 'ラバーカップ強打', mpCost: 5, tier: 1, cost: 700, type: 'damage', power: 1.65, target: 'boss', icon: '🪠', desc: 'ATKの1.65倍ダメージ＋ボスの攻撃力を少し下げる' },
-    { id: 'iai_slash', name: '居合斬り', mpCost: 6, tier: 1, cost: 750, type: 'damage', power: 1.75, critBonus: 0.3, target: 'boss', icon: '⚡', desc: '高いクリティカル率でATKの1.75倍斬撃！' },
-    { id: 'freedom_cannon', name: 'フリーダムキャノン', mpCost: 7, tier: 1, cost: 850, type: 'damage', power: 1.9, target: 'boss', icon: '💥', desc: 'ATKの1.9倍の大火力砲撃！' },
-    { id: 'efficiency_drive', name: '効率アップ指令', mpCost: 6, tier: 1, cost: 700, type: 'buff_all', stat: 'atk', amount: 0.25, turns: 3, target: 'allies', icon: '⚙️', desc: '3ターン、味方全員の攻撃力+25%！' },
-    { id: 'tea_time', name: 'ティータイム', mpCost: 7, tier: 1, cost: 800, type: 'heal_all', power: 60, target: 'allies', icon: '🍵', desc: '味方全員のHPを回復する優雅なお茶会' },
-    { id: 'baguette_flurry', name: 'バゲット連撃', mpCost: 6, tier: 1, cost: 750, type: 'damage', power: 1.8, target: 'boss', icon: '🥖', desc: '高速のパン乱打でATKの1.8倍ダメージ！' },
-    { id: 'neutral_guard', name: '中立ディフェンス', mpCost: 6, tier: 1, cost: 700, type: 'buff_all', stat: 'def', amount: 0.35, turns: 3, target: 'allies', icon: '🛡️', desc: '3ターン、味方全員の防御力+35%！' },
-    { id: 'nordic_blizzard', name: '北欧ブリザード', mpCost: 7, tier: 1, cost: 850, type: 'damage_debuff', power: 1.6, debuff: 'atk', target: 'boss', icon: '❄️', desc: 'ATKの1.6倍ダメージ＋ボスの攻撃力ダウン！' },
+    // Starting & Tier 1 (14-18 MP -> ~2-3 casts early game!)
+    { id: 'plunger_strike', name: 'ラバーカップ強打', mpCost: 14, tier: 1, cost: 700, type: 'damage', power: 1.75, target: 'boss', icon: '🪠', desc: 'ATKの1.75倍ダメージ＋ボスの攻撃力を少し下げる' },
+    { id: 'iai_slash', name: '居合斬り', mpCost: 15, tier: 1, cost: 750, type: 'damage', power: 1.85, critBonus: 0.3, target: 'boss', icon: '⚡', desc: '高いクリティカル率でATKの1.85倍斬撃！' },
+    { id: 'freedom_cannon', name: 'フリーダムキャノン', mpCost: 17, tier: 1, cost: 850, type: 'damage', power: 2.0, target: 'boss', icon: '💥', desc: 'ATKの2.0倍の大火力砲撃！' },
+    { id: 'efficiency_drive', name: '効率アップ指令', mpCost: 15, tier: 1, cost: 700, type: 'buff_all', stat: 'atk', amount: 0.25, turns: 3, target: 'allies', icon: '⚙️', desc: '3ターン、味方全員の攻撃力+25%！' },
+    { id: 'tea_time', name: 'ティータイム', mpCost: 16, tier: 1, cost: 800, type: 'heal_all', power: 75, target: 'allies', icon: '🍵', desc: '味方全員のHPを回復する優雅なお茶会' },
+    { id: 'baguette_flurry', name: 'バゲット連撃', mpCost: 15, tier: 1, cost: 750, type: 'damage', power: 1.9, target: 'boss', icon: '🥖', desc: '高速のパン乱打でATKの1.9倍ダメージ！' },
+    { id: 'neutral_guard', name: '中立ディフェンス', mpCost: 15, tier: 1, cost: 700, type: 'buff_all', stat: 'def', amount: 0.35, turns: 3, target: 'allies', icon: '🛡️', desc: '3ターン、味方全員の防御力+35%！' },
+    { id: 'nordic_blizzard', name: '北欧ブリザード', mpCost: 17, tier: 1, cost: 850, type: 'damage_debuff', power: 1.7, debuff: 'atk', target: 'boss', icon: '❄️', desc: 'ATKの1.7倍ダメージ＋ボスの攻撃力ダウン！' },
 
-    // Tier 2
-    { id: 'oda_heal', name: 'ODA緊急支援', mpCost: 9, tier: 2, cost: 1650, type: 'heal_all', power: 110, target: 'allies', icon: '🚑', desc: '味方全員のHPを大幅回復＋連帯ゲージ+12%！' },
-    { id: 'tariff_break', name: '超関税ブレイク', mpCost: 8, tier: 2, cost: 1700, type: 'damage_debuff', power: 2.0, debuff: 'def', target: 'boss', icon: '📉', desc: 'ATKの2.0倍ダメージ＋ボスの防御力を下げる！' },
-    { id: 'viking_rage', name: 'バイキング・レイジ', mpCost: 9, tier: 2, cost: 1800, type: 'damage', power: 2.35, target: 'boss', icon: '🪓', desc: '魂の雄叫びでATKの2.35倍ダメージ！' },
-    { id: 'world_revive', name: '国際救助隊', mpCost: 10, tier: 2, cost: 1900, type: 'revive_heal', power: 120, target: 'allies', icon: '❤️‍🩹', desc: '倒れた仲間を復活させ、全員のHPを回復！' },
+    // Tier 2 (26-32 MP -> ~2-3 casts mid game!)
+    { id: 'oda_heal', name: 'ODA緊急支援', mpCost: 26, tier: 2, cost: 1650, type: 'heal_all', power: 135, target: 'allies', icon: '🚑', desc: '味方全員のHPを大幅回復＋連帯ゲージ+12%！' },
+    { id: 'tariff_break', name: '超関税ブレイク', mpCost: 26, tier: 2, cost: 1700, type: 'damage_debuff', power: 2.15, debuff: 'def', target: 'boss', icon: '📉', desc: 'ATKの2.15倍ダメージ＋ボスの防御力を下げる！' },
+    { id: 'viking_rage', name: 'バイキング・レイジ', mpCost: 28, tier: 2, cost: 1800, type: 'damage', power: 2.5, target: 'boss', icon: '🪓', desc: '魂の雄叫びでATKの2.5倍ダメージ！' },
+    { id: 'world_revive', name: '国際救助隊', mpCost: 32, tier: 2, cost: 1900, type: 'revive_heal', power: 150, target: 'allies', icon: '❤️‍🩹', desc: '倒れた仲間を復活させ、全員のHPを回復！' },
 
-    // Tier 3
-    { id: 'space_meteor', name: 'スペース・メテオ', mpCost: 13, tier: 3, cost: 3650, type: 'damage', power: 3.1, critBonus: 0.2, target: 'boss', icon: '☄️', desc: '宇宙からの隕石落とし！ATKの3.1倍超ダメージ！' },
-    { id: 'un_sanction', name: '国連グランドバリア', mpCost: 12, tier: 3, cost: 3500, type: 'heal_and_buff', power: 130, target: 'allies', icon: '🌐', desc: '全員大回復＋攻防+25%バフ（3ターン）！' },
-    { id: 'golden_strike', name: 'G7ゴールデンアタック', mpCost: 11, tier: 3, cost: 3750, type: 'damage', power: 2.85, uniteBonus: 18, target: 'boss', icon: '✨', desc: 'ATKの2.85倍ダメージ＆連帯ゲージ+18%！' }
+    // Tier 3 (42-48 MP -> ~2-3 casts late game!)
+    { id: 'space_meteor', name: 'スペース・メテオ', mpCost: 46, tier: 3, cost: 3650, type: 'damage', power: 3.3, critBonus: 0.2, target: 'boss', icon: '☄️', desc: '宇宙からの隕石落とし！ATKの3.3倍超ダメージ！' },
+    { id: 'un_sanction', name: '国連グランドバリア', mpCost: 44, tier: 3, cost: 3500, type: 'heal_and_buff', power: 165, target: 'allies', icon: '🌐', desc: '全員大回復＋攻防+25%バフ（3ターン）！' },
+    { id: 'golden_strike', name: 'G7ゴールデンアタック', mpCost: 42, tier: 3, cost: 3750, type: 'damage', power: 3.0, uniteBonus: 18, target: 'boss', icon: '✨', desc: 'ATKの3.0倍ダメージ＆連帯ゲージ+18%！' }
   ];
 
   // World-affairs flavored money events (shown whenever landing on a 💰 tile!)
@@ -457,25 +457,25 @@ window.PBLifeData = (() => {
     }
   ];
 
-  // 5 Regional Mid-Bosses placed right after each checkpoint town! (Scaled for 5-slot equipment!)
+  // 5 Regional Mid-Bosses placed right after each checkpoint town! (Strong & challenging!)
   const MID_BOSSES = [
     {
       id: 'mid_1',
       ballId: 'boss_prussia',
       name: 'プロイセン騎士王',
       subtitle: 'ヨーロッパの鉄血門番（中ボス①）',
-      baseHp: 580,
-      hpPerExtraPlayer: 560,
-      baseAtk: 46,
-      atkPerExtraPlayer: 8,
-      def: 14,
+      baseHp: 740,
+      hpPerExtraPlayer: 700,
+      baseAtk: 50,
+      atkPerExtraPlayer: 9,
+      def: 16,
       rewardGold: 750,
       intro: '「欧州を抜けたいなら、我が鉄血の試練を乗り越えてみよ！」',
       skills: [
-        { name: '鉄十字突撃', type: 'single', mult: 1.45, msg: '鋭い騎士の体当たりが直撃！' },
-        { name: '行軍一斉砲撃', type: 'aoe', mult: 1.14, msg: '全員に砲弾が降り注いだ！' },
-        { name: '鉄血の衝撃波', type: 'aoe', mult: 1.22, msg: '強烈な衝撃波が全員を吹き飛ばす！' },
-        { name: 'プロイセン大進撃', type: 'heavy_aoe', mult: 1.45, msg: '怒涛の騎兵突撃が全員を襲う！！' }
+        { name: '鉄十字突撃', type: 'single', mult: 1.5, msg: '鋭い騎士の体当たりが直撃！' },
+        { name: '行軍一斉砲撃', type: 'aoe', mult: 1.18, msg: '全員に砲弾が降り注いだ！' },
+        { name: '鉄血の衝撃波', type: 'aoe', mult: 1.26, msg: '強烈な衝撃波が全員を吹き飛ばす！' },
+        { name: 'プロイセン大進撃', type: 'heavy_aoe', mult: 1.52, msg: '怒涛の騎兵突撃が全員を襲う！！' }
       ]
     },
     {
@@ -483,18 +483,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_egypt',
       name: 'ファラオ・ピラミッド',
       subtitle: '砂漠と古代の守護神（中ボス②）',
-      baseHp: 1100,
-      hpPerExtraPlayer: 1050,
-      baseAtk: 70,
-      atkPerExtraPlayer: 12,
-      def: 22,
+      baseHp: 1550,
+      hpPerExtraPlayer: 1500,
+      baseAtk: 86,
+      atkPerExtraPlayer: 15,
+      def: 28,
       rewardGold: 1000,
       intro: '「古代ピラミッドの秘宝を狙う者よ、砂嵐の洗礼を受けよ！」',
       skills: [
-        { name: '黄金の呪いビーム', type: 'aoe', mult: 1.18, msg: '古代の怪光線が全員を貫く！' },
-        { name: 'サハラ大砂嵐', type: 'aoe', mult: 1.28, msg: '凄まじい砂嵐が全員を吹き飛ばす！' },
-        { name: 'スフィンクス強打', type: 'single', mult: 1.62, msg: '巨大な一撃が直撃した！' },
-        { name: 'ファラオの裁き', type: 'heavy_aoe', mult: 1.52, msg: '古代の雷鳴が全員に降り注ぐ！！' }
+        { name: '黄金の呪いビーム', type: 'aoe', mult: 1.2, msg: '古代の怪光線が全員を貫く！' },
+        { name: 'サハラ大砂嵐', type: 'aoe', mult: 1.32, msg: '凄まじい砂嵐が全員を吹き飛ばす！' },
+        { name: 'スフィンクス強打', type: 'single', mult: 1.65, msg: '巨大な一撃が直撃した！' },
+        { name: 'ファラオの裁き', type: 'heavy_aoe', mult: 1.58, msg: '古代の雷鳴が全員に降り注ぐ！！' }
       ]
     },
     {
@@ -502,18 +502,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_mongol',
       name: 'モンゴル帝国ハーン',
       subtitle: 'ユーラシア草原の覇王（中ボス③）',
-      baseHp: 1750,
-      hpPerExtraPlayer: 1700,
-      baseAtk: 102,
-      atkPerExtraPlayer: 16,
-      def: 32,
+      baseHp: 2450,
+      hpPerExtraPlayer: 2350,
+      baseAtk: 124,
+      atkPerExtraPlayer: 20,
+      def: 40,
       rewardGold: 1300,
       intro: '「アジアの大地を駆ける覚悟はあるか！我が騎馬軍団が相手だ！」',
       skills: [
-        { name: '疾風弓矢の雨', type: 'aoe', mult: 1.2, msg: '無数の矢の雨が全員に降り注ぐ！' },
-        { name: '大草原の蹄', type: 'aoe', mult: 1.3, msg: '地響きとともに全員を踏み荒らす！' },
-        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 1.14, msg: '威圧の咆哮が全員を襲う！' },
-        { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.56, msg: '圧倒的な突撃が全員を襲う！！' }
+        { name: '疾風弓矢の雨', type: 'aoe', mult: 1.24, msg: '無数の矢の雨が全員に降り注ぐ！' },
+        { name: '大草原の蹄', type: 'aoe', mult: 1.34, msg: '地響きとともに全員を踏み荒らす！' },
+        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 1.18, msg: '威圧の咆哮が全員を襲う！' },
+        { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.62, msg: '圧倒的な突撃が全員を襲う！！' }
       ]
     },
     {
@@ -521,18 +521,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_sputnik_core',
       name: 'スプートニク・コア',
       subtitle: '太平洋防衛の軌道衛星（中ボス④）',
-      baseHp: 2600,
-      hpPerExtraPlayer: 2500,
-      baseAtk: 140,
-      atkPerExtraPlayer: 20,
-      def: 42,
+      baseHp: 3600,
+      hpPerExtraPlayer: 3450,
+      baseAtk: 170,
+      atkPerExtraPlayer: 25,
+      def: 52,
       rewardGold: 1650,
       intro: '「ピピピ…太平洋横断ルートヲ 封鎖中。迎撃モード 起動！」',
       skills: [
-        { name: 'サテライト掃射レーザー', type: 'aoe', mult: 1.22, msg: '精密な軌道レーザーが全員を焼く！' },
-        { name: '電波ジャミング波', type: 'aoe', mult: 1.32, msg: '高出力の電磁パルスが全員を襲う！' },
-        { name: '極太レーザー照準', type: 'single', mult: 1.75, msg: '一点集中の高出力ビームが直撃！' },
-        { name: 'オービタル・ストライク', type: 'heavy_aoe', mult: 1.62, msg: '上空からの衛星砲撃が炸裂！！' }
+        { name: 'サテライト掃射レーザー', type: 'aoe', mult: 1.25, msg: '精密な軌道レーザーが全員を焼く！' },
+        { name: '電波ジャミング波', type: 'aoe', mult: 1.36, msg: '高出力の電磁パルスが全員を襲う！' },
+        { name: '極太レーザー照準', type: 'single', mult: 1.78, msg: '一点集中の高出力ビームが直撃！' },
+        { name: 'オービタル・ストライク', type: 'heavy_aoe', mult: 1.66, msg: '上空からの衛星砲撃が炸裂！！' }
       ]
     },
     {
@@ -540,18 +540,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_sparta',
       name: 'スパルタ大将軍',
       subtitle: '新大陸前線の最強戦士（中ボス⑤）',
-      baseHp: 3500,
-      hpPerExtraPlayer: 3400,
-      baseAtk: 178,
-      atkPerExtraPlayer: 25,
-      def: 52,
+      baseHp: 4800,
+      hpPerExtraPlayer: 4600,
+      baseAtk: 215,
+      atkPerExtraPlayer: 30,
+      def: 62,
       rewardGold: 2000,
       intro: '「THIS IS SPARTA!! ラスボスに挑む前に俺を倒してみせろ！」',
       skills: [
-        { name: 'スパルタ・キック', type: 'single', mult: 1.8, msg: '強烈な蹴りが直撃した！' },
-        { name: 'ファランクス槍陣', type: 'aoe', mult: 1.24, msg: '無数の槍がパーティ全員を襲う！' },
-        { name: '戦神の雄叫び', type: 'aoe', mult: 1.34, msg: '凄まじい闘気の嵐が全員に直撃！' },
-        { name: 'スパルタ魂の咆哮', type: 'heavy_aoe', mult: 1.66, msg: '大地を揺るがす必殺の一撃！！' }
+        { name: 'スパルタ・キック', type: 'single', mult: 1.85, msg: '強烈な蹴りが直撃した！' },
+        { name: 'ファランクス槍陣', type: 'aoe', mult: 1.28, msg: '無数の槍がパーティ全員を襲う！' },
+        { name: '戦神の雄叫び', type: 'aoe', mult: 1.38, msg: '凄まじい闘気の嵐が全員に直撃！' },
+        { name: 'スパルタ魂の咆哮', type: 'heavy_aoe', mult: 1.7, msg: '大地を揺るがす必殺の一撃！！' }
       ]
     }
   ];
