@@ -399,18 +399,18 @@ window.PBLifeData = (() => {
     { id: 'c_worldcup', title: '⚽ ワールドカップ共催で大盛り上がり！', desc: '世界がひとつに！全員に+500G & ATK+2！', effect: { allGold: 500, allAtk: 2, allDef: 1, unite: 15 } }
   ];
 
-  // 3 Final Bosses (Challenging & AOE-heavy: 4-7 round battles across 1P-4P!)
+  // 3 Final Bosses (Scaled for 5-slot equipment + unlimited companions: intense 5-7 round AOE battles!)
   const BOSSES = [
     {
       id: 'boss_omega_reich',
       ballId: 'boss_omega_reich',
       name: 'オメガ・ライヒタングル',
       subtitle: 'すべてを併合する長方形の覇者',
-      baseHp: 2900,
-      hpPerExtraPlayer: 4300,
-      baseAtk: 124,
-      atkPerExtraPlayer: 27,
-      def: 42,
+      baseHp: 5200,
+      hpPerExtraPlayer: 5000,
+      baseAtk: 232,
+      atkPerExtraPlayer: 32,
+      def: 66,
       intro: '「グッテンターク…キミタチノ セカイ、ボクガ ヘイゴウ シテアゲル…」',
       skills: [
         { name: 'アンシュルス・ビーム', type: 'aoe', mult: 1.25, msg: '巨大な赤い掃射レーザーが全員を薙ぎ払う！' },
@@ -424,11 +424,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_alien_king',
       name: 'エイリアン・エンペラー',
       subtitle: '「宇宙に行けない壁」の守護者',
-      baseHp: 2750,
-      hpPerExtraPlayer: 4100,
-      baseAtk: 128,
-      atkPerExtraPlayer: 28,
-      def: 40,
+      baseHp: 5000,
+      hpPerExtraPlayer: 4800,
+      baseAtk: 240,
+      atkPerExtraPlayer: 34,
+      def: 64,
       intro: '「ポーランド ナド、ウチュウ ニ イケル ハズガ ナイノダ！」',
       skills: [
         { name: 'UFOプラズマ掃射', type: 'aoe', mult: 1.26, msg: '無数のプラズマ光線が全員に降り注ぐ！' },
@@ -442,11 +442,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_ohio_king',
       name: 'オハイオ大王',
       subtitle: '「Wait, it\'s all Ohio?」の混沌帝王',
-      baseHp: 3100,
-      hpPerExtraPlayer: 4500,
-      baseAtk: 120,
-      atkPerExtraPlayer: 26,
-      def: 38,
+      baseHp: 5500,
+      hpPerExtraPlayer: 5200,
+      baseAtk: 225,
+      atkPerExtraPlayer: 30,
+      def: 62,
       intro: '「すべては 最初から オハイオ だったのさ…！」',
       skills: [
         { name: 'オハイオ大地震', type: 'aoe', mult: 1.26, msg: '大地が裂けて全員に凄まじい衝撃！' },
@@ -457,18 +457,18 @@ window.PBLifeData = (() => {
     }
   ];
 
-  // 5 Regional Mid-Bosses placed right after each checkpoint town! (Scaled & AOE-heavy!)
+  // 5 Regional Mid-Bosses placed right after each checkpoint town! (Scaled for 5-slot equipment!)
   const MID_BOSSES = [
     {
       id: 'mid_1',
       ballId: 'boss_prussia',
       name: 'プロイセン騎士王',
       subtitle: 'ヨーロッパの鉄血門番（中ボス①）',
-      baseHp: 320,
-      hpPerExtraPlayer: 380,
-      baseAtk: 28,
-      atkPerExtraPlayer: 7,
-      def: 10,
+      baseHp: 580,
+      hpPerExtraPlayer: 560,
+      baseAtk: 46,
+      atkPerExtraPlayer: 8,
+      def: 14,
       rewardGold: 750,
       intro: '「欧州を抜けたいなら、我が鉄血の試練を乗り越えてみよ！」',
       skills: [
@@ -483,11 +483,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_egypt',
       name: 'ファラオ・ピラミッド',
       subtitle: '砂漠と古代の守護神（中ボス②）',
-      baseHp: 620,
-      hpPerExtraPlayer: 740,
-      baseAtk: 46,
-      atkPerExtraPlayer: 11,
-      def: 16,
+      baseHp: 1100,
+      hpPerExtraPlayer: 1050,
+      baseAtk: 70,
+      atkPerExtraPlayer: 12,
+      def: 22,
       rewardGold: 1000,
       intro: '「古代ピラミッドの秘宝を狙う者よ、砂嵐の洗礼を受けよ！」',
       skills: [
@@ -502,11 +502,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_mongol',
       name: 'モンゴル帝国ハーン',
       subtitle: 'ユーラシア草原の覇王（中ボス③）',
-      baseHp: 980,
-      hpPerExtraPlayer: 1200,
-      baseAtk: 64,
-      atkPerExtraPlayer: 15,
-      def: 22,
+      baseHp: 1750,
+      hpPerExtraPlayer: 1700,
+      baseAtk: 102,
+      atkPerExtraPlayer: 16,
+      def: 32,
       rewardGold: 1300,
       intro: '「アジアの大地を駆ける覚悟はあるか！我が騎馬軍団が相手だ！」',
       skills: [
@@ -521,11 +521,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_sputnik_core',
       name: 'スプートニク・コア',
       subtitle: '太平洋防衛の軌道衛星（中ボス④）',
-      baseHp: 1450,
-      hpPerExtraPlayer: 1850,
-      baseAtk: 82,
-      atkPerExtraPlayer: 19,
-      def: 28,
+      baseHp: 2600,
+      hpPerExtraPlayer: 2500,
+      baseAtk: 140,
+      atkPerExtraPlayer: 20,
+      def: 42,
       rewardGold: 1650,
       intro: '「ピピピ…太平洋横断ルートヲ 封鎖中。迎撃モード 起動！」',
       skills: [
@@ -540,11 +540,11 @@ window.PBLifeData = (() => {
       ballId: 'boss_sparta',
       name: 'スパルタ大将軍',
       subtitle: '新大陸前線の最強戦士（中ボス⑤）',
-      baseHp: 1950,
-      hpPerExtraPlayer: 2600,
-      baseAtk: 100,
-      atkPerExtraPlayer: 23,
-      def: 34,
+      baseHp: 3500,
+      hpPerExtraPlayer: 3400,
+      baseAtk: 178,
+      atkPerExtraPlayer: 25,
+      def: 52,
       rewardGold: 2000,
       intro: '「THIS IS SPARTA!! ラスボスに挑む前に俺を倒してみせろ！」',
       skills: [
