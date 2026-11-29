@@ -1297,33 +1297,10 @@ window.PBLifeLogic = (() => {
 
     b.lastEffect = { type: 'boss_attack', skillName: sk.name };
 
-    // Check defeat
+    // Check defeat (Game Over on any party wipe, including mid-bosses!)
     if (state.players.every(pl => pl.hp <= 0)) {
       b.winner = 'boss';
-      if (b.isMidBoss) {
-        // Family-friendly mid-boss defeat: heal & recover on board!
-        if (!state.defeatedMidBosses) state.defeatedMidBosses = [];
-        if (b.midBossId && !state.defeatedMidBosses.includes(b.midBossId)) {
-          state.defeatedMidBosses.push(b.midBossId);
-        }
-        for (const pl of state.players) {
-          const pst = computeStats(pl);
-          pl.hp = pst.maxHp;
-          pl.mp = pst.maxMp;
-          pl.buffs = { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false };
-        }
-        addLog(state, `💔 中ボス【${b.bossName}】に苦戦したが、国際救助隊の支援で立て直して旅を再開！`);
-        state.phase = 'board';
-        state.subPhase = 'event';
-        state.modal = {
-          kind: 'bad',
-          title: `💔 中ボス【${b.bossName}】に惜敗…`,
-          body: '国際救助隊が駆けつけて全員を全回復してくれた！さらに仲間と装備を鍛えてラスボスに備えよう！',
-          effects: ['全員 HP/MP 全回復で旅を再開！']
-        };
-        return;
-      }
-      addBattleLog(state, `💔 全員が力尽きた…【${b.bossName}】に敗北してしまった…`);
+      addBattleLog(state, `💔 全員が力尽きた…【${b.bossName}】に敗北してしまった…（ゲームオーバー）`);
       finalizeResult(state, false);
       return;
     }
