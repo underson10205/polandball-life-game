@@ -554,7 +554,7 @@
       if (gameState.activePid !== pid) return;
 
       if (action === 'roll' && gameState.subPhase === 'roll') {
-        const res = L.rollDice(gameState, !!payload.useExpress);
+        const res = L.rollDice(gameState, !!payload.useExpress, payload.exactRoll);
         if (!res) return;
         if (res.waitingAtTown) {
           broadcastGameState('town');
@@ -781,6 +781,7 @@
       const compNames = p.companions.map(id => D.getCompanion(id)?.name).filter(Boolean);
       const synTags = stats.synergies.map(s => `<span class="mini-tag syn">${s.icon}${s.name}</span>`).join('');
       const waitTag = p.waitingAtTown !== null ? `<span class="mini-tag wait">🏘️ 町で合流待ち</span>` : '';
+      const exactTag = (p.exactDice || 0) > 0 ? `<span class="mini-tag syn">🎯狙い撃ち×${p.exactDice}</span>` : '';
       const eqSummary = (D.EQUIP_SLOTS || []).map(sl => {
         const eq = p.equip && p.equip[sl.id] ? D.getEquip(p.equip[sl.id]) : null;
         return `<span class="mini-tag${eq && eq.rare ? ' rare-tag' : ''}" title="${eq ? escapeHtml(eq.name) : sl.label + 'なし'}">${sl.icon}${eq ? eq.icon : '―'}</span>`;
@@ -801,6 +802,7 @@
         </div>
         <div class="p-tags-row">
           ${waitTag}
+          ${exactTag}
           <span class="mini-tag">🚶仲間 ${p.companions.length}人${compNames.length ? ': ' + compNames.join('・') : ''}</span>
           ${synTags}
         </div>
@@ -830,6 +832,33 @@
         btn.textContent = active.waitingAtTown !== null ? '🏘️ 町で待機行動する' : '🎲 サイコロを振る！';
         btn.addEventListener('click', () => dispatchAction('roll', { useExpress: false }));
         actArea.appendChild(btn);
+
+        if (active.waitingAtTown === null && (active.exactDice || 0) > 0) {
+          const exBtn = document.createElement('button');
+          exBtn.className = 'btn accent';
+          exBtn.textContent = `🎯 狙い撃ち (残${active.exactDice})`;
+          exBtn.addEventListener('click', () => {
+            Sfx.click();
+            actArea.innerHTML = '';
+            const lbl = document.createElement('span');
+            lbl.style.cssText = 'color:#fde047;font-weight:900;font-size:0.85rem;';
+            lbl.textContent = '🎯 出したい目を選択：';
+            actArea.appendChild(lbl);
+            for (let n = 1; n <= 6; n++) {
+              const nb = document.createElement('button');
+              nb.className = 'btn sm gold';
+              nb.textContent = `${n}`;
+              nb.addEventListener('click', () => dispatchAction('roll', { exactRoll: n }));
+              actArea.appendChild(nb);
+            }
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'btn xs ghost';
+            cancelBtn.textContent = '戻る';
+            cancelBtn.addEventListener('click', () => { Sfx.click(); renderBoardUI(); });
+            actArea.appendChild(cancelBtn);
+          });
+          actArea.appendChild(exBtn);
+        }
       } else {
         actArea.innerHTML = `<span style="color:#cbd5e1;font-weight:800;">${active.isCpu ? '🤖 CPU思考中...' : '相手の操作を待機中...'}</span>`;
       }
@@ -1091,6 +1120,22 @@
         grid.appendChild(el);
       }
     } else if (activeTab === 'skill') {
+      // Exact Dice item (choose any 1-6 roll!)
+      const exPrice = L.getItemPrice(p, 1200);
+      const canBuyEx = isMyTurn && p.gold >= exPrice;
+      const exEl = document.createElement('div');
+      exEl.className = 'shop-item';
+      exEl.innerHTML = `
+        <div class="shop-item-head">🎯 狙い撃ちダイス（所持:${p.exactDice || 0}）</div>
+        <div class="shop-item-desc">好きなサイコロの目（1〜6）を自由に選んで進める便利アイテム！</div>
+        <div class="shop-item-foot">
+          <span class="price-tag">${exPrice}G</span>
+          <button class="btn xs gold" ${canBuyEx ? '' : 'disabled'}>購入</button>
+        </div>
+      `;
+      exEl.querySelector('button').onclick = () => dispatchAction('town_buy', { category: 'exact_dice', itemId: 'exact_dice' });
+      grid.appendChild(exEl);
+
       for (const sid of shop.skills) {
         const sk = D.getSkill(sid);
         if (!sk) continue;

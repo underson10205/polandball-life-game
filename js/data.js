@@ -374,7 +374,8 @@ window.PBLifeData = (() => {
     { id: 'g_rail', title: '🚄 国際高速鉄道の開通式典に招待！', desc: '物流革命の恩恵で資金と防御力がアップ！', effect: { gold: 500, def: 3 } },
     { id: 'g_skill', title: '📜 世界の古文書から外交奥義を会得！', desc: 'ラスボス戦で使える新しいスキルをひらめいた！', effect: { freeSkill: true } },
     { id: 'g_olympics', title: '🥇 国際スポーツ大会で金メダルラッシュ！', desc: '世界が熱狂する大活躍！全ステータスがアップ！', effect: { hp: 18, atk: 3, def: 3 } },
-    { id: 'g_green', title: '🌱 再生可能エネルギー革命をリード！', desc: '世界中からクリーン技術への投資が殺到し、資金と防御力アップ！', effect: { gold: 650, def: 2 } }
+    { id: 'g_green', title: '🌱 再生可能エネルギー革命をリード！', desc: '世界中からクリーン技術への投資が殺到し、資金と防御力アップ！', effect: { gold: 650, def: 2 } },
+    { id: 'g_exact_dice', title: '🎯 狙い撃ちダイスをゲット！', desc: '好きなサイコロの目（1〜6）を自由に選べる特別アイテムを手に入れた！', effect: { exactDice: 1 } }
   ];
 
   const BAD_EVENTS = [
@@ -399,24 +400,24 @@ window.PBLifeData = (() => {
     { id: 'c_worldcup', title: '⚽ ワールドカップ共催で大盛り上がり！', desc: '世界がひとつに！全員に+500G & ATK+2！', effect: { allGold: 500, allAtk: 2, allDef: 1, unite: 15 } }
   ];
 
-  // 3 Final Bosses (Scaled for 5-slot equipment + unlimited companions: intense 5-7 round AOE battles!)
+  // 3 Final Bosses (Ultra-strong late-game bosses!)
   const BOSSES = [
     {
       id: 'boss_omega_reich',
       ballId: 'boss_omega_reich',
       name: 'オメガ・ライヒタングル',
       subtitle: 'すべてを併合する長方形の覇者',
-      baseHp: 5200,
-      hpPerExtraPlayer: 5000,
-      baseAtk: 232,
-      atkPerExtraPlayer: 32,
-      def: 66,
+      baseHp: 8500,
+      hpPerExtraPlayer: 8000,
+      baseAtk: 318,
+      atkPerExtraPlayer: 45,
+      def: 94,
       intro: '「グッテンターク…キミタチノ セカイ、ボクガ ヘイゴウ シテアゲル…」',
       skills: [
-        { name: 'アンシュルス・ビーム', type: 'aoe', mult: 1.25, msg: '巨大な赤い掃射レーザーが全員を薙ぎ払う！' },
-        { name: '国境線大侵食', type: 'aoe', mult: 1.38, msg: '巨大な長方形が全員を押しつぶす大ダメージ！' },
-        { name: '無限インフレ波動', type: 'aoe_debuff', mult: 1.18, msg: '経済崩壊の波動が全員を襲う！' },
-        { name: 'オメガ・アンシュルス', type: 'heavy_aoe', mult: 1.72, msg: '空間ごと飲み込む必殺の超全体攻撃！！' }
+        { name: 'アンシュルス・ビーム', type: 'aoe', mult: 1.28, msg: '巨大な赤い掃射レーザーが全員を薙ぎ払う！' },
+        { name: '国境線大侵食', type: 'aoe', mult: 1.42, msg: '巨大な長方形が全員を押しつぶす大ダメージ！' },
+        { name: '無限インフレ波動', type: 'aoe_debuff', mult: 1.22, msg: '経済崩壊の波動が全員を襲う！' },
+        { name: 'オメガ・アンシュルス', type: 'heavy_aoe', mult: 1.78, msg: '空間ごと飲み込む必殺の超全体攻撃！！' }
       ]
     },
     {
@@ -424,17 +425,17 @@ window.PBLifeData = (() => {
       ballId: 'boss_alien_king',
       name: 'エイリアン・エンペラー',
       subtitle: '「宇宙に行けない壁」の守護者',
-      baseHp: 5000,
-      hpPerExtraPlayer: 4800,
-      baseAtk: 240,
-      atkPerExtraPlayer: 34,
-      def: 64,
+      baseHp: 8200,
+      hpPerExtraPlayer: 7600,
+      baseAtk: 330,
+      atkPerExtraPlayer: 48,
+      def: 90,
       intro: '「ポーランド ナド、ウチュウ ニ イケル ハズガ ナイノダ！」',
       skills: [
-        { name: 'UFOプラズマ掃射', type: 'aoe', mult: 1.26, msg: '無数のプラズマ光線が全員に降り注ぐ！' },
-        { name: '軌道メテオ爆撃', type: 'aoe', mult: 1.38, msg: '特大の流星群がパーティ全員に直撃！' },
-        { name: 'アブダクション超光線', type: 'single', mult: 1.88, msg: '破壊的な極太ビームが一点直撃！' },
-        { name: 'ギャラクシー・デストロイ', type: 'heavy_aoe', mult: 1.75, msg: '銀河を焼き尽くす超全体光線が炸裂！！' }
+        { name: 'UFOプラズマ掃射', type: 'aoe', mult: 1.3, msg: '無数のプラズマ光線が全員に降り注ぐ！' },
+        { name: '軌道メテオ爆撃', type: 'aoe', mult: 1.44, msg: '特大の流星群がパーティ全員に直撃！' },
+        { name: 'アブダクション超光線', type: 'single', mult: 1.95, msg: '破壊的な極太ビームが一点直撃！' },
+        { name: 'ギャラクシー・デストロイ', type: 'heavy_aoe', mult: 1.8, msg: '銀河を焼き尽くす超全体光線が炸裂！！' }
       ]
     },
     {
@@ -442,22 +443,22 @@ window.PBLifeData = (() => {
       ballId: 'boss_ohio_king',
       name: 'オハイオ大王',
       subtitle: '「Wait, it\'s all Ohio?」の混沌帝王',
-      baseHp: 5500,
-      hpPerExtraPlayer: 5200,
-      baseAtk: 225,
-      atkPerExtraPlayer: 30,
-      def: 62,
+      baseHp: 9000,
+      hpPerExtraPlayer: 8400,
+      baseAtk: 310,
+      atkPerExtraPlayer: 44,
+      def: 88,
       intro: '「すべては 最初から オハイオ だったのさ…！」',
       skills: [
-        { name: 'オハイオ大地震', type: 'aoe', mult: 1.26, msg: '大地が裂けて全員に凄まじい衝撃！' },
-        { name: 'すべてがオハイオ化', type: 'aoe', mult: 1.38, msg: '足元がオハイオに侵食され全員に大ダメージ！' },
-        { name: 'カオス・バイト', type: 'single', mult: 1.88, msg: '凄まじい牙で噛みつかれた！' },
-        { name: 'オールウェイズ・ハズ・ビーン', type: 'heavy_aoe', mult: 1.72, msg: '宇宙の真理がパーティ全員を焼き尽くす！！' }
+        { name: 'オハイオ大地震', type: 'aoe', mult: 1.3, msg: '大地が裂けて全員に凄まじい衝撃！' },
+        { name: 'すべてがオハイオ化', type: 'aoe', mult: 1.44, msg: '足元がオハイオに侵食され全員に大ダメージ！' },
+        { name: 'カオス・バイト', type: 'single', mult: 1.95, msg: '凄まじい牙で噛みつかれた！' },
+        { name: 'オールウェイズ・ハズ・ビーン', type: 'heavy_aoe', mult: 1.78, msg: '宇宙の真理がパーティ全員を焼き尽くす！！' }
       ]
     }
   ];
 
-  // 5 Regional Mid-Bosses placed right after each checkpoint town! (Strong & challenging!)
+  // 5 Regional Mid-Bosses placed right after each checkpoint town! (Bosses 2-5 heavily buffed!)
   const MID_BOSSES = [
     {
       id: 'mid_1',
@@ -483,18 +484,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_egypt',
       name: 'ファラオ・ピラミッド',
       subtitle: '砂漠と古代の守護神（中ボス②）',
-      baseHp: 1550,
-      hpPerExtraPlayer: 1500,
-      baseAtk: 86,
-      atkPerExtraPlayer: 15,
-      def: 28,
+      baseHp: 2250,
+      hpPerExtraPlayer: 2150,
+      baseAtk: 112,
+      atkPerExtraPlayer: 20,
+      def: 38,
       rewardGold: 1000,
       intro: '「古代ピラミッドの秘宝を狙う者よ、砂嵐の洗礼を受けよ！」',
       skills: [
-        { name: '黄金の呪いビーム', type: 'aoe', mult: 1.2, msg: '古代の怪光線が全員を貫く！' },
-        { name: 'サハラ大砂嵐', type: 'aoe', mult: 1.32, msg: '凄まじい砂嵐が全員を吹き飛ばす！' },
-        { name: 'スフィンクス強打', type: 'single', mult: 1.65, msg: '巨大な一撃が直撃した！' },
-        { name: 'ファラオの裁き', type: 'heavy_aoe', mult: 1.58, msg: '古代の雷鳴が全員に降り注ぐ！！' }
+        { name: '黄金の呪いビーム', type: 'aoe', mult: 1.22, msg: '古代の怪光線が全員を貫く！' },
+        { name: 'サハラ大砂嵐', type: 'aoe', mult: 1.35, msg: '凄まじい砂嵐が全員を吹き飛ばす！' },
+        { name: 'スフィンクス強打', type: 'single', mult: 1.72, msg: '巨大な一撃が直撃した！' },
+        { name: 'ファラオの裁き', type: 'heavy_aoe', mult: 1.62, msg: '古代の雷鳴が全員に降り注ぐ！！' }
       ]
     },
     {
@@ -502,18 +503,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_mongol',
       name: 'モンゴル帝国ハーン',
       subtitle: 'ユーラシア草原の覇王（中ボス③）',
-      baseHp: 2450,
-      hpPerExtraPlayer: 2350,
-      baseAtk: 124,
-      atkPerExtraPlayer: 20,
-      def: 40,
+      baseHp: 3600,
+      hpPerExtraPlayer: 3450,
+      baseAtk: 162,
+      atkPerExtraPlayer: 27,
+      def: 54,
       rewardGold: 1300,
       intro: '「アジアの大地を駆ける覚悟はあるか！我が騎馬軍団が相手だ！」',
       skills: [
-        { name: '疾風弓矢の雨', type: 'aoe', mult: 1.24, msg: '無数の矢の雨が全員に降り注ぐ！' },
-        { name: '大草原の蹄', type: 'aoe', mult: 1.34, msg: '地響きとともに全員を踏み荒らす！' },
-        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 1.18, msg: '威圧の咆哮が全員を襲う！' },
-        { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.62, msg: '圧倒的な突撃が全員を襲う！！' }
+        { name: '疾風弓矢の雨', type: 'aoe', mult: 1.26, msg: '無数の矢の雨が全員に降り注ぐ！' },
+        { name: '大草原の蹄', type: 'aoe', mult: 1.38, msg: '地響きとともに全員を踏み荒らす！' },
+        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 1.2, msg: '威圧の咆哮が全員を襲う！' },
+        { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.66, msg: '圧倒的な突撃が全員を襲う！！' }
       ]
     },
     {
@@ -521,18 +522,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_sputnik_core',
       name: 'スプートニク・コア',
       subtitle: '太平洋防衛の軌道衛星（中ボス④）',
-      baseHp: 3600,
-      hpPerExtraPlayer: 3450,
-      baseAtk: 170,
-      atkPerExtraPlayer: 25,
-      def: 52,
+      baseHp: 5300,
+      hpPerExtraPlayer: 5000,
+      baseAtk: 220,
+      atkPerExtraPlayer: 34,
+      def: 70,
       rewardGold: 1650,
       intro: '「ピピピ…太平洋横断ルートヲ 封鎖中。迎撃モード 起動！」',
       skills: [
-        { name: 'サテライト掃射レーザー', type: 'aoe', mult: 1.25, msg: '精密な軌道レーザーが全員を焼く！' },
-        { name: '電波ジャミング波', type: 'aoe', mult: 1.36, msg: '高出力の電磁パルスが全員を襲う！' },
-        { name: '極太レーザー照準', type: 'single', mult: 1.78, msg: '一点集中の高出力ビームが直撃！' },
-        { name: 'オービタル・ストライク', type: 'heavy_aoe', mult: 1.66, msg: '上空からの衛星砲撃が炸裂！！' }
+        { name: 'サテライト掃射レーザー', type: 'aoe', mult: 1.28, msg: '精密な軌道レーザーが全員を焼く！' },
+        { name: '電波ジャミング波', type: 'aoe', mult: 1.4, msg: '高出力の電磁パルスが全員を襲う！' },
+        { name: '極太レーザー照準', type: 'single', mult: 1.85, msg: '一点集中の高出力ビームが直撃！' },
+        { name: 'オービタル・ストライク', type: 'heavy_aoe', mult: 1.72, msg: '上空からの衛星砲撃が炸裂！！' }
       ]
     },
     {
@@ -540,18 +541,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_sparta',
       name: 'スパルタ大将軍',
       subtitle: '新大陸前線の最強戦士（中ボス⑤）',
-      baseHp: 4800,
-      hpPerExtraPlayer: 4600,
-      baseAtk: 215,
-      atkPerExtraPlayer: 30,
-      def: 62,
+      baseHp: 7200,
+      hpPerExtraPlayer: 6800,
+      baseAtk: 275,
+      atkPerExtraPlayer: 40,
+      def: 84,
       rewardGold: 2000,
       intro: '「THIS IS SPARTA!! ラスボスに挑む前に俺を倒してみせろ！」',
       skills: [
-        { name: 'スパルタ・キック', type: 'single', mult: 1.85, msg: '強烈な蹴りが直撃した！' },
-        { name: 'ファランクス槍陣', type: 'aoe', mult: 1.28, msg: '無数の槍がパーティ全員を襲う！' },
-        { name: '戦神の雄叫び', type: 'aoe', mult: 1.38, msg: '凄まじい闘気の嵐が全員に直撃！' },
-        { name: 'スパルタ魂の咆哮', type: 'heavy_aoe', mult: 1.7, msg: '大地を揺るがす必殺の一撃！！' }
+        { name: 'スパルタ・キック', type: 'single', mult: 1.9, msg: '強烈な蹴りが直撃した！' },
+        { name: 'ファランクス槍陣', type: 'aoe', mult: 1.3, msg: '無数の槍がパーティ全員を襲う！' },
+        { name: '戦神の雄叫び', type: 'aoe', mult: 1.42, msg: '凄まじい闘気の嵐が全員に直撃！' },
+        { name: 'スパルタ魂の咆哮', type: 'heavy_aoe', mult: 1.76, msg: '大地を揺るがす必殺の一撃！！' }
       ]
     }
   ];

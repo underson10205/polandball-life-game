@@ -30,6 +30,7 @@ window.PBLifeLogic = (() => {
       equip: { weapon: null, head: null, body: null, shield: null, accessory: null },
       skills: [c.startSkill],
       expressTickets: 0,
+      exactDice: 0,
       skipTurns: 0,
       waitingAtTown: null,
       buffs: { atkPct: 0, atkTurns: 0, defPct: 0, defTurns: 0, guarding: false },
@@ -290,7 +291,7 @@ window.PBLifeLogic = (() => {
     };
   }
 
-  function rollDice(state, useExpress = false) {
+  function rollDice(state, useExpress = false, exactRoll = null) {
     const p = state.players[state.activePid];
     if (!p || state.phase !== 'board') return null;
 
@@ -301,6 +302,17 @@ window.PBLifeLogic = (() => {
       state.shopTab = 'companion';
       state.townShop = generateTownShop(state, townNode.townTier || 1, !!townNode.isFinalTown);
       return { waitingAtTown: true };
+    }
+
+    const wanted = Number(exactRoll);
+    if (wanted >= 1 && wanted <= 6 && (p.exactDice || 0) > 0) {
+      p.exactDice--;
+      const rolls = [wanted];
+      state.lastDice = wanted;
+      state.lastRolls = rolls;
+      state.pendingSteps = wanted;
+      addLog(state, `🎯 ${D.getCountry(p.countryId).flag} ${p.name} は【狙い撃ちダイス】で好きな目【${wanted}】を出した！`);
+      return { roll: wanted, rolls, usedExact: true };
     }
 
     const doExpress = useExpress && (p.expressTickets || 0) > 0;
@@ -692,6 +704,10 @@ window.PBLifeLogic = (() => {
       if (e.def) { p.baseDef += e.def; effs.push(`基本DEF +${e.def}`); }
       if (e.hp) { p.baseHp += e.hp; p.hp += e.hp; effs.push(`最大HP +${e.hp}`); }
       if (e.mp) { p.baseMp += e.mp; p.mp += e.mp; effs.push(`最大MP +${e.mp}`); }
+      if (e.exactDice) {
+        p.exactDice = (p.exactDice || 0) + e.exactDice;
+        effs.push(`🎯 狙い撃ちダイス +${e.exactDice}（好きな目1〜6を選べる！）`);
+      }
       let compBall = null;
       if (e.freeCompanion) {
         const comp = giveFreeCompanion(state, p, tier);
@@ -797,14 +813,20 @@ window.PBLifeLogic = (() => {
       return state.modal;
     }
 
-    // Fallback
+    // Fallback (e.g. landing exactly on a branch node -> grant Exact Dice item!)
+    p.exactDice = (p.exactDice || 0) + 1;
     state.subPhase = 'event';
-    state.modal = { kind: 'good', title: '旅のひと休み', body: '穏やかな風景を眺めて体力が少し回復した。', effects: ['HP +15'] };
-    p.hp = Math.min(st.maxHp, p.hp + 15);
+    state.modal = {
+      kind: 'good',
+      title: '🎯 狙い撃ちダイスをゲット！',
+      body: '分岐点の案内所で特別アイテムをもらった！次のターン以降、好きなサイコロの目（1〜6）を自由に選べるぞ！',
+      effects: [`🎯 狙い撃ちダイス +1（所持数: ${p.exactDice}個）`]
+    };
+    addLog(state, `🎯 ${p.name} は【狙い撃ちダイス】を手に入れた！（所持:${p.exactDice}個）`);
     return state.modal;
   }
 
-  // Town actions: Buy Companion / Equip / Skill / ODA Transfer / Wait Work or Train
+  // Town actions: Buy Companion / Equip / Skill / Exact Dice / ODA Transfer / Wait Work or Train
   function townBuy(state, pid, category, itemId) {
     const p = state.players[pid];
     if (!p) return { ok: false, msg: 'プレイヤーが見つかりません' };
@@ -851,6 +873,15 @@ window.PBLifeLogic = (() => {
       p.skills.push(sk.id);
       addLog(state, `📘 ${p.name} はスキル【${sk.name}】を習得した！（-${price}G）`);
       return { ok: true, msg: `${sk.name} を習得した！` };
+    }
+
+    if (category === 'exact_dice') {
+      const price = getItemPrice(p, 1200);
+      if (p.gold < price) return { ok: false, msg: 'お金が足りません！' };
+      p.gold -= price;
+      p.exactDice = (p.exactDice || 0) + 1;
+      addLog(state, `🎯 ${p.name} は【狙い撃ちダイス（好きな目1〜6）】を購入！（-${price}G）`);
+      return { ok: true, msg: '狙い撃ちダイスを購入した！' };
     }
 
     if (category === 'express') {
