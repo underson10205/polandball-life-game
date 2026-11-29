@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <!-- ==================== SCREEN 1: TITLE & LOBBY ==================== -->
@@ -122,6 +122,7 @@
         <span id="hud-unite-pct" class="unite-pct">20%</span>
       </div>
       <div class="hud-right">
+        <button id="btn-open-equip" class="btn xs primary" title="現在の装備を確認">🎒 装備</button>
         <button id="btn-zoom-in" class="btn xs secondary" title="拡大">➕</button>
         <button id="btn-zoom-out" class="btn xs secondary" title="縮小">➖</button>
         <button id="btn-cam-focus" class="btn xs secondary">🎯 追従</button>
@@ -215,6 +216,11 @@
     <div id="modal-card" class="modal-card"></div>
   </div>
 
+  <!-- Equipment Inspector Modal (can be opened anytime!) -->
+  <div id="equip-modal-overlay" class="modal-overlay hidden" style="z-index: 65;">
+    <div id="equip-modal-card" class="modal-card"></div>
+  </div>
+
   <!-- Scripts -->
   <script src="lib/peerjs.min.js"></script>
   <script src="lib/qrcode.min.js"></script>
@@ -225,6 +231,6 @@
   <script src="js/data.js?v=13"></script>
   <script src="js/gameLogic.js?v=13"></script>
   <script src="js/boardView.js?v=9"></script>
-  <script src="js/main.js?v=13"></script>
+  <script src="js/main.js?v=14"></script>
 </body>
 </html>

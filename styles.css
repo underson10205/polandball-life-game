@@ -735,6 +735,63 @@ html, body {
   border-color: #d97706;
   background: linear-gradient(180deg, #fffbeb 0%, #ffffff 35%);
 }
+.equip-inspector-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  background: #eff6ff;
+  border: 2px solid #93c5fd;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.equip-inspector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.equip-inspector-card {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 11px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.equip-inspector-card.empty {
+  background: #f1f5f9;
+  border-style: dashed;
+}
+.equip-inspector-card.rare {
+  background: linear-gradient(135deg, #fef9c3 0%, #fde68a 45%, #fef08a 100%);
+  border: 2.5px solid #d97706;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}
+.equip-inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+.equip-inspector-bonus {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #059669;
+}
+.equip-inspector-extra {
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
 
 /* ==================== RESULT ==================== */
 #screen-result {

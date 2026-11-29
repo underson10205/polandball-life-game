@@ -805,6 +805,9 @@
           ${synTags}
         </div>
       `;
+      card.title = 'クリックして装備・ステータスを確認';
+      card.style.cursor = 'pointer';
+      card.onclick = () => { Sfx.click(); openEquipInspector(p.pid); };
       panel.appendChild(card);
     }
 
@@ -1256,6 +1259,111 @@
     }
   }
 
+  // ==================== EQUIPMENT INSPECTOR MODAL ====================
+  let equipInspectPid = 0;
+
+  function openEquipInspector(pid) {
+    if (!gameState || !gameState.players.length) return;
+    if (typeof pid === 'number' && gameState.players[pid]) {
+      equipInspectPid = pid;
+    } else {
+      equipInspectPid = (lobbyMode === 'solo') ? gameState.activePid : (myPid || 0);
+    }
+    renderEquipInspector();
+    $('equip-modal-overlay').classList.remove('hidden');
+  }
+
+  function closeEquipInspector() {
+    $('equip-modal-overlay').classList.add('hidden');
+  }
+
+  function renderEquipInspector() {
+    if (!gameState) return;
+    const p = gameState.players[equipInspectPid] || gameState.players[0];
+    if (!p) return;
+    const c = D.getCountry(p.countryId);
+    const stats = L.computeStats(p);
+    const mult = c && c.passiveId === 'japan_craft' ? 1.25 : 1.0;
+
+    const tabsHtml = gameState.players.map(pl => {
+      const pc = D.getCountry(pl.countryId);
+      return `<button class="shop-tab ${pl.pid === p.pid ? 'active' : ''}" data-epid="${pl.pid}">${pc.flag} ${pl.pid + 1}P ${escapeHtml(pl.name)}</button>`;
+    }).join('');
+
+    const slotsHtml = (D.EQUIP_SLOTS || []).map(sl => {
+      const eq = p.equip && p.equip[sl.id] ? D.getEquip(p.equip[sl.id]) : null;
+      if (!eq) {
+        return `
+          <div class="equip-inspector-card empty">
+            <div class="equip-inspector-head"><span class="slot-badge">${sl.icon} ${sl.label}</span><span style="color:#94a3b8;">（未装備）</span></div>
+            <div class="shop-item-desc">町や宝箱で装備を手に入れよう！</div>
+          </div>
+        `;
+      }
+      const statParts = [];
+      const addStat = (lbl, v) => { if (v) statParts.push(`${lbl}+${Math.round(v * mult)}`); };
+      addStat('ATK', eq.atk);
+      addStat('DEF', eq.def);
+      addStat('HP', eq.hp);
+      addStat('MP', eq.mp);
+      if (eq.crit) statParts.push(`急所+${Math.round(eq.crit * 100)}%`);
+      return `
+        <div class="equip-inspector-card${eq.rare ? ' rare' : ''}">
+          <div class="equip-inspector-head">
+            <span class="slot-badge">${sl.icon} ${sl.label}</span>
+            ${eq.rare ? '<span class="rare-badge">✨超レア</span>' : ''}
+            <span>${eq.icon} ${escapeHtml(eq.name)}</span>
+          </div>
+          <div class="equip-inspector-bonus">${statParts.join(' / ')}</div>
+          <div class="shop-item-desc">${escapeHtml(eq.desc)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const skillNames = p.skills.map(id => {
+      const sk = D.getSkill(id);
+      return sk ? `<span class="mini-tag">${sk.icon} ${escapeHtml(sk.name)} (MP${sk.mpCost})</span>` : '';
+    }).join('');
+    const compNames = p.companions.map(id => {
+      const cp = D.getCompanion(id);
+      return cp ? `<span class="mini-tag">${escapeHtml(cp.name)}</span>` : '';
+    }).join('');
+
+    const card = $('equip-modal-card');
+    card.className = 'modal-card';
+    card.innerHTML = `
+      <div class="modal-title">🎒 装備＆ステータス確認</div>
+      <div class="shop-tabs">${tabsHtml}</div>
+      <div class="equip-inspector-stats">
+        <span>${c.flag} <b>${escapeHtml(p.name)}</b></span>
+        <span>💰 ${p.gold}G</span>
+        <span>❤️ ${p.hp}/${stats.maxHp}</span>
+        <span>💧 ${p.mp}/${stats.maxMp}</span>
+        <span>⚔️ ATK ${stats.atk}</span>
+        <span>🛡️ DEF ${stats.def}</span>
+        <span>💥 急所 ${Math.round(stats.crit * 100)}%</span>
+        ${mult > 1 ? '<span class="mini-tag syn">🇯🇵匠の技 +25%適用中</span>' : ''}
+      </div>
+      <div class="equip-inspector-grid">${slotsHtml}</div>
+      <div class="equip-inspector-extra">
+        <div><b>📘 習得スキル：</b>${skillNames || 'なし'}</div>
+        <div style="margin-top:4px;"><b>🚶 仲間 (${p.companions.length}人)：</b>${compNames || 'まだいません'}</div>
+      </div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button class="btn primary" id="btn-close-equip">閉じる</button>
+      </div>
+    `;
+
+    card.querySelectorAll('[data-epid]').forEach(btn => {
+      btn.onclick = () => {
+        Sfx.click();
+        equipInspectPid = Number(btn.dataset.epid);
+        renderEquipInspector();
+      };
+    });
+    $('btn-close-equip').onclick = () => { Sfx.click(); closeEquipInspector(); };
+  }
+
   // ==================== WIRE UP EVENTS ====================
   function bindEvents() {
     $('btn-mode-solo').onclick = enterSoloMode;
@@ -1280,6 +1388,10 @@
       }).catch(() => {});
     };
 
+    $('btn-open-equip').onclick = () => { Sfx.click(); openEquipInspector(); };
+    $('equip-modal-overlay').onclick = (e) => {
+      if (e.target === $('equip-modal-overlay')) { Sfx.click(); closeEquipInspector(); }
+    };
     $('btn-zoom-in').onclick = () => { Sfx.click(); V.zoomBy(1.22); };
     $('btn-zoom-out').onclick = () => { Sfx.click(); V.zoomBy(0.82); };
     $('btn-cam-focus').onclick = () => { Sfx.click(); V.focusActivePlayer(); };
