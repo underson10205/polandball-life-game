@@ -324,24 +324,24 @@ window.PBLifeData = (() => {
     { id: 'c_worldcup', title: '⚽ ワールドカップ共催で大盛り上がり！', desc: '世界がひとつに！全員に+500G & ATK+2！', effect: { allGold: 500, allAtk: 2, allDef: 1, unite: 15 } }
   ];
 
-  // 3 Final Bosses (Scaled automatically by player count!)
+  // 3 Final Bosses (Challenging & AOE-heavy: 4-7 round battles across 1P-4P!)
   const BOSSES = [
     {
       id: 'boss_omega_reich',
       ballId: 'boss_omega_reich',
       name: 'オメガ・ライヒタングル',
       subtitle: 'すべてを併合する長方形の覇者',
-      baseHp: 1200,
-      hpPerExtraPlayer: 1050,
-      baseAtk: 33,
-      atkPerExtraPlayer: 5,
-      def: 15,
+      baseHp: 2900,
+      hpPerExtraPlayer: 4300,
+      baseAtk: 124,
+      atkPerExtraPlayer: 27,
+      def: 42,
       intro: '「グッテンターク…キミタチノ セカイ、ボクガ ヘイゴウ シテアゲル…」',
       skills: [
-        { name: 'アンシュルス・ビーム', type: 'single', mult: 1.35, msg: '強烈な赤いレーザーが直撃！' },
-        { name: '国境線大侵食', type: 'aoe', mult: 0.85, msg: '巨大な長方形が全員を押しつぶす！' },
-        { name: '無限インフレ波動', type: 'aoe_debuff', mult: 0.7, msg: '経済崩壊の波動で全員の攻撃力が下がった！' },
-        { name: 'オメガ・アンシュルス', type: 'heavy_aoe', mult: 1.25, msg: '空間ごと飲み込む必殺の併合攻撃！！' }
+        { name: 'アンシュルス・ビーム', type: 'aoe', mult: 1.25, msg: '巨大な赤い掃射レーザーが全員を薙ぎ払う！' },
+        { name: '国境線大侵食', type: 'aoe', mult: 1.38, msg: '巨大な長方形が全員を押しつぶす大ダメージ！' },
+        { name: '無限インフレ波動', type: 'aoe_debuff', mult: 1.18, msg: '経済崩壊の波動が全員を襲う！' },
+        { name: 'オメガ・アンシュルス', type: 'heavy_aoe', mult: 1.72, msg: '空間ごと飲み込む必殺の超全体攻撃！！' }
       ]
     },
     {
@@ -349,17 +349,17 @@ window.PBLifeData = (() => {
       ballId: 'boss_alien_king',
       name: 'エイリアン・エンペラー',
       subtitle: '「宇宙に行けない壁」の守護者',
-      baseHp: 1150,
-      hpPerExtraPlayer: 1020,
-      baseAtk: 35,
-      atkPerExtraPlayer: 5,
-      def: 14,
+      baseHp: 2750,
+      hpPerExtraPlayer: 4100,
+      baseAtk: 128,
+      atkPerExtraPlayer: 28,
+      def: 40,
       intro: '「ポーランド ナド、ウチュウ ニ イケル ハズガ ナイノダ！」',
       skills: [
-        { name: 'UFOアブダクション光線', type: 'single', mult: 1.4, msg: '謎のトラクタービームで叩きつけられた！' },
-        { name: '軌道メテオ爆撃', type: 'aoe', mult: 0.88, msg: '無数の流星がパーティ全員に降り注ぐ！' },
-        { name: 'コズミック・バリア', type: 'self_buff', mult: 0, msg: 'エイリアン・エンペラーは宇宙バリアを張った！' },
-        { name: 'ギャラクシー・デストロイ', type: 'heavy_aoe', mult: 1.3, msg: '銀河を焼き尽くす超光線が炸裂！！' }
+        { name: 'UFOプラズマ掃射', type: 'aoe', mult: 1.26, msg: '無数のプラズマ光線が全員に降り注ぐ！' },
+        { name: '軌道メテオ爆撃', type: 'aoe', mult: 1.38, msg: '特大の流星群がパーティ全員に直撃！' },
+        { name: 'アブダクション超光線', type: 'single', mult: 1.88, msg: '破壊的な極太ビームが一点直撃！' },
+        { name: 'ギャラクシー・デストロイ', type: 'heavy_aoe', mult: 1.75, msg: '銀河を焼き尽くす超全体光線が炸裂！！' }
       ]
     },
     {
@@ -367,40 +367,40 @@ window.PBLifeData = (() => {
       ballId: 'boss_ohio_king',
       name: 'オハイオ大王',
       subtitle: '「Wait, it\'s all Ohio?」の混沌帝王',
-      baseHp: 1260,
-      hpPerExtraPlayer: 1100,
-      baseAtk: 32,
-      atkPerExtraPlayer: 5,
-      def: 13,
+      baseHp: 3100,
+      hpPerExtraPlayer: 4500,
+      baseAtk: 120,
+      atkPerExtraPlayer: 26,
+      def: 38,
       intro: '「すべては 最初から オハイオ だったのさ…！」',
       skills: [
-        { name: 'オハイオ・バイト', type: 'single', mult: 1.45, msg: '凄まじい牙で噛みつかれた！' },
-        { name: 'すべてがオハイオ化', type: 'aoe', mult: 0.85, msg: '足元がオハイオに侵食され全員にダメージ！' },
-        { name: 'カオス・サイコロ', type: 'aoe_debuff', mult: 0.75, msg: '混沌の力で全員の防御力が揺らいだ！' },
-        { name: 'オールウェイズ・ハズ・ビーン', type: 'heavy_aoe', mult: 1.28, msg: '宇宙の真理がパーティ全員を襲う！！' }
+        { name: 'オハイオ大地震', type: 'aoe', mult: 1.26, msg: '大地が裂けて全員に凄まじい衝撃！' },
+        { name: 'すべてがオハイオ化', type: 'aoe', mult: 1.38, msg: '足元がオハイオに侵食され全員に大ダメージ！' },
+        { name: 'カオス・バイト', type: 'single', mult: 1.88, msg: '凄まじい牙で噛みつかれた！' },
+        { name: 'オールウェイズ・ハズ・ビーン', type: 'heavy_aoe', mult: 1.72, msg: '宇宙の真理がパーティ全員を焼き尽くす！！' }
       ]
     }
   ];
 
-  // 5 Regional Mid-Bosses placed right after each checkpoint town!
+  // 5 Regional Mid-Bosses placed right after each checkpoint town! (Scaled & AOE-heavy!)
   const MID_BOSSES = [
     {
       id: 'mid_1',
       ballId: 'boss_prussia',
       name: 'プロイセン騎士王',
       subtitle: 'ヨーロッパの鉄血門番（中ボス①）',
-      baseHp: 280,
-      hpPerExtraPlayer: 210,
-      baseAtk: 17,
-      atkPerExtraPlayer: 3,
-      def: 6,
-      rewardGold: 650,
+      baseHp: 320,
+      hpPerExtraPlayer: 380,
+      baseAtk: 28,
+      atkPerExtraPlayer: 7,
+      def: 10,
+      rewardGold: 750,
       intro: '「欧州を抜けたいなら、我が鉄血の試練を乗り越えてみよ！」',
       skills: [
-        { name: '鉄十字突撃', type: 'single', mult: 1.25, msg: '鋭い騎士の体当たりが直撃！' },
-        { name: '行軍砲撃', type: 'aoe', mult: 0.72, msg: '全員に砲弾が降り注いだ！' },
-        { name: '鉄壁の陣', type: 'self_buff', mult: 0, msg: 'プロイセン騎士王は防御を固めた！' },
-        { name: 'プロイセン大進撃', type: 'heavy_aoe', mult: 1.0, msg: '怒涛の騎兵突撃が全員を襲う！' }
+        { name: '鉄十字突撃', type: 'single', mult: 1.45, msg: '鋭い騎士の体当たりが直撃！' },
+        { name: '行軍一斉砲撃', type: 'aoe', mult: 1.14, msg: '全員に砲弾が降り注いだ！' },
+        { name: '鉄血の衝撃波', type: 'aoe', mult: 1.22, msg: '強烈な衝撃波が全員を吹き飛ばす！' },
+        { name: 'プロイセン大進撃', type: 'heavy_aoe', mult: 1.45, msg: '怒涛の騎兵突撃が全員を襲う！！' }
       ]
     },
     {
@@ -408,18 +408,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_egypt',
       name: 'ファラオ・ピラミッド',
       subtitle: '砂漠と古代の守護神（中ボス②）',
-      baseHp: 420,
-      hpPerExtraPlayer: 320,
-      baseAtk: 21,
-      atkPerExtraPlayer: 3,
-      def: 8,
-      rewardGold: 900,
+      baseHp: 620,
+      hpPerExtraPlayer: 740,
+      baseAtk: 46,
+      atkPerExtraPlayer: 11,
+      def: 16,
+      rewardGold: 1000,
       intro: '「古代ピラミッドの秘宝を狙う者よ、砂嵐の洗礼を受けよ！」',
       skills: [
-        { name: '黄金の呪いビーム', type: 'single', mult: 1.3, msg: '古代の怪光線が直撃！' },
-        { name: 'サハラ大砂嵐', type: 'aoe', mult: 0.78, msg: '凄まじい砂嵐が全員を吹き飛ばす！' },
-        { name: 'ピラミッド障壁', type: 'self_buff', mult: 0, msg: 'ピラミッドの結界が張られた！' },
-        { name: 'ファラオの裁き', type: 'heavy_aoe', mult: 1.08, msg: '古代の雷鳴が全員に降り注ぐ！' }
+        { name: '黄金の呪いビーム', type: 'aoe', mult: 1.18, msg: '古代の怪光線が全員を貫く！' },
+        { name: 'サハラ大砂嵐', type: 'aoe', mult: 1.28, msg: '凄まじい砂嵐が全員を吹き飛ばす！' },
+        { name: 'スフィンクス強打', type: 'single', mult: 1.62, msg: '巨大な一撃が直撃した！' },
+        { name: 'ファラオの裁き', type: 'heavy_aoe', mult: 1.52, msg: '古代の雷鳴が全員に降り注ぐ！！' }
       ]
     },
     {
@@ -427,18 +427,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_mongol',
       name: 'モンゴル帝国ハーン',
       subtitle: 'ユーラシア草原の覇王（中ボス③）',
-      baseHp: 580,
-      hpPerExtraPlayer: 440,
-      baseAtk: 24,
-      atkPerExtraPlayer: 4,
-      def: 9,
-      rewardGold: 1150,
+      baseHp: 980,
+      hpPerExtraPlayer: 1200,
+      baseAtk: 64,
+      atkPerExtraPlayer: 15,
+      def: 22,
+      rewardGold: 1300,
       intro: '「アジアの大地を駆ける覚悟はあるか！我が騎馬軍団が相手だ！」',
       skills: [
-        { name: '疾風弓矢連射', type: 'single', mult: 1.35, msg: '目にも止まらぬ矢が命中！' },
-        { name: '大草原の蹄', type: 'aoe', mult: 0.8, msg: '地響きとともに全員を踏み荒らす！' },
-        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 0.65, msg: '威圧の咆哮が響き渡る！' },
-        { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.12, msg: '圧倒的な突撃が全員を襲う！' }
+        { name: '疾風弓矢の雨', type: 'aoe', mult: 1.2, msg: '無数の矢の雨が全員に降り注ぐ！' },
+        { name: '大草原の蹄', type: 'aoe', mult: 1.3, msg: '地響きとともに全員を踏み荒らす！' },
+        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 1.14, msg: '威圧の咆哮が全員を襲う！' },
+        { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.56, msg: '圧倒的な突撃が全員を襲う！！' }
       ]
     },
     {
@@ -446,18 +446,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_sputnik_core',
       name: 'スプートニク・コア',
       subtitle: '太平洋防衛の軌道衛星（中ボス④）',
-      baseHp: 760,
-      hpPerExtraPlayer: 560,
-      baseAtk: 27,
-      atkPerExtraPlayer: 4,
-      def: 11,
-      rewardGold: 1400,
+      baseHp: 1450,
+      hpPerExtraPlayer: 1850,
+      baseAtk: 82,
+      atkPerExtraPlayer: 19,
+      def: 28,
+      rewardGold: 1650,
       intro: '「ピピピ…太平洋横断ルートヲ 封鎖中。迎撃モード 起動！」',
       skills: [
-        { name: 'サテライト・レーザー', type: 'single', mult: 1.38, msg: '精密な軌道レーザーが命中！' },
-        { name: '電波ジャミング波', type: 'aoe', mult: 0.82, msg: '高出力の電磁パルスが全員を襲う！' },
-        { name: '軌道シールド', type: 'self_buff', mult: 0, msg: '電磁シールドを展開した！' },
-        { name: 'オービタル・ストライク', type: 'heavy_aoe', mult: 1.18, msg: '上空からの衛星砲撃が炸裂！' }
+        { name: 'サテライト掃射レーザー', type: 'aoe', mult: 1.22, msg: '精密な軌道レーザーが全員を焼く！' },
+        { name: '電波ジャミング波', type: 'aoe', mult: 1.32, msg: '高出力の電磁パルスが全員を襲う！' },
+        { name: '極太レーザー照準', type: 'single', mult: 1.75, msg: '一点集中の高出力ビームが直撃！' },
+        { name: 'オービタル・ストライク', type: 'heavy_aoe', mult: 1.62, msg: '上空からの衛星砲撃が炸裂！！' }
       ]
     },
     {
@@ -465,18 +465,18 @@ window.PBLifeData = (() => {
       ballId: 'boss_sparta',
       name: 'スパルタ大将軍',
       subtitle: '新大陸前線の最強戦士（中ボス⑤）',
-      baseHp: 940,
-      hpPerExtraPlayer: 680,
-      baseAtk: 30,
-      atkPerExtraPlayer: 5,
-      def: 12,
-      rewardGold: 1700,
+      baseHp: 1950,
+      hpPerExtraPlayer: 2600,
+      baseAtk: 100,
+      atkPerExtraPlayer: 23,
+      def: 34,
+      rewardGold: 2000,
       intro: '「THIS IS SPARTA!! ラスボスに挑む前に俺を倒してみせろ！」',
       skills: [
-        { name: 'スパルタ・キック', type: 'single', mult: 1.42, msg: '強烈な蹴りが直撃した！' },
-        { name: 'ファランクス槍陣', type: 'aoe', mult: 0.85, msg: '無数の槍がパーティ全員を襲う！' },
-        { name: '戦神の盾', type: 'self_buff', mult: 0, msg: '鋼鉄の盾を構えた！' },
-        { name: 'スパルタ魂の咆哮', type: 'heavy_aoe', mult: 1.22, msg: '大地を揺るがす必殺の一撃！！' }
+        { name: 'スパルタ・キック', type: 'single', mult: 1.8, msg: '強烈な蹴りが直撃した！' },
+        { name: 'ファランクス槍陣', type: 'aoe', mult: 1.24, msg: '無数の槍がパーティ全員を襲う！' },
+        { name: '戦神の雄叫び', type: 'aoe', mult: 1.34, msg: '凄まじい闘気の嵐が全員に直撃！' },
+        { name: 'スパルタ魂の咆哮', type: 'heavy_aoe', mult: 1.66, msg: '大地を揺るがす必殺の一撃！！' }
       ]
     }
   ];
@@ -611,18 +611,19 @@ window.PBLifeData = (() => {
     const london = addSegment(berlin, -0.1, 51.5, 5, { area: 1, curve: -22, endType: 'ally', endCity: 'ロンドン' });
     const paris = addSegment(london, 2.3, 48.8, 3, {
       area: 1, endType: 'branch', endCity: 'パリ', endLabel: 'パリ分岐',
-      branchLabels: ['🥐 西欧・イベリア観光ルート（安全＆お金）', '🏔️ アルプス・スイス縦断ルート（宝箱＆スキル）']
+      branchLabels: ['🥐 西欧・イベリア観光ルート（安全＆お金）', '❄️ 北欧・スカンジナビアルート（宝箱＆スキル）']
     });
 
-    // Branch 1A: Paris -> Madrid -> Rome -> Vienna
-    const madrid = addSegment(paris, -3.7, 40.4, 5, { area: 1, curve: -20, endType: 'money', endCity: 'マドリード', patternOverride: ['money', 'good', 'coop', 'money'] });
-    const rome = addSegment(madrid, 12.5, 41.9, 6, { area: 1, curve: 28, endType: 'ally', endCity: 'ローマ' });
-    const vienna = addSegment(rome, 16.4, 48.2, 5, { area: 1, endType: 'town', townTier: 1, endCity: 'ウィーン', endLabel: '🏘️ ウィーン\nチェックポイント①' });
+    // Branch 1A: Paris -> Madrid -> Rome -> Vienna (~11 steps)
+    const madrid = addSegment(paris, -3.7, 40.4, 4, { area: 1, curve: -20, endType: 'money', endCity: 'マドリード', patternOverride: ['money', 'good', 'coop', 'money'] });
+    const rome = addSegment(madrid, 12.5, 41.9, 4, { area: 1, curve: 28, endType: 'ally', endCity: 'ローマ' });
+    const vienna = addSegment(rome, 16.4, 48.2, 3, { area: 1, endType: 'town', townTier: 1, endCity: 'ウィーン', endLabel: '🏘️ ウィーン\nチェックポイント①' });
     checkpoints.push(vienna);
 
-    // Branch 1B: Paris -> Zurich -> Vienna
-    const zurich = addSegment(paris, 8.5, 47.4, 4, { area: 1, endType: 'treasure', endCity: 'チューリッヒ', patternOverride: ['bad', 'treasure', 'skill', 'ally'] });
-    connectToExisting(zurich, vienna, 5, { area: 1, curve: -18, patternOverride: ['skill', 'good', 'bad', 'money'] });
+    // Branch 1B: Paris -> Copenhagen -> Stockholm -> Vienna (~10-11 steps — matches Branch 1A!)
+    const copenhagen = addSegment(paris, 12.6, 55.7, 4, { area: 1, curve: -20, endType: 'treasure', endCity: 'コペンハーゲン', patternOverride: ['bad', 'treasure', 'skill', 'ally'] });
+    const stockholm = addSegment(copenhagen, 18.1, 59.3, 3, { area: 1, curve: -18, endType: 'skill', endCity: 'ストックホルム', patternOverride: ['skill', 'good', 'money'] });
+    connectToExisting(stockholm, vienna, 4, { area: 1, curve: 20, patternOverride: ['good', 'bad', 'money'] });
 
     // MID-BOSS ① right after Vienna!
     const mid1 = addSegment(vienna, 20.5, 44.5, 1, { area: 1, endType: 'midboss', midBossId: 'mid_1', endCity: '👹 中ボス① プロイセン騎士王' });
@@ -630,17 +631,19 @@ window.PBLifeData = (() => {
     // ==================== 2. INTERCONTINENTAL ①: EUROPE -> AFRICA ====================
     const athens = addSegment(mid1, 23.7, 38.0, 4, {
       area: 2, endType: 'branch', endCity: 'アテネ港/空港', endLabel: '大陸移動①\n航路 or 空路',
-      branchLabels: ['🚢 地中海フェリー航路（安全・貿易で大金＆仲間）', '✈️ 欧州直行ジェット空路（近道＆レア宝箱！乱気流注意）']
+      branchLabels: ['🚢 地中海・アフリカ航路（安全・貿易で大金＆仲間）', '✈️ 欧州・中東ジェット空路（宝箱＆スキル重視！）']
     });
 
-    // Sea Route: Athens -> Tunis -> Nairobi -> Cairo
-    const tunis = addSegment(athens, 10.2, 36.8, 6, { area: 2, travel: 'sea', curve: -20, endType: 'money', endCity: 'チュニス港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
-    const nairobi = addSegment(tunis, 36.8, -1.3, 10, { area: 2, travel: 'land', curve: -95, endType: 'ally', endCity: 'ナイロビ' });
-    const cairo = addSegment(nairobi, 31.2, 30.0, 8, { area: 2, travel: 'land', curve: 45, endType: 'town', townTier: 2, endCity: 'カイロ', endLabel: '🏜️ カイロ\nチェックポイント②' });
+    // Sea Route: Athens -> Tunis -> Nairobi -> Cairo (13 steps)
+    const tunis = addSegment(athens, 10.2, 36.8, 4, { area: 2, travel: 'sea', curve: -20, endType: 'money', endCity: 'チュニス港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
+    const nairobi = addSegment(tunis, 36.8, -1.3, 5, { area: 2, travel: 'land', curve: -95, endType: 'ally', endCity: 'ナイロビ' });
+    const cairo = addSegment(nairobi, 31.2, 30.0, 4, { area: 2, travel: 'land', curve: 45, endType: 'town', townTier: 2, endCity: 'カイロ', endLabel: '🏜️ カイロ\nチェックポイント②' });
     checkpoints.push(cairo);
 
-    // Air Route: Athens -> Cairo Direct Flight
-    connectToExisting(athens, cairo, 6, { area: 2, travel: 'air', curve: 25, patternOverride: ['bad', 'treasure', 'skill', 'bad', 'good'] });
+    // Air Route: Athens -> Baku -> Riyadh -> Cairo (~11 steps — matches Sea Route!)
+    const istanbul = addSegment(athens, 49.8, 40.4, 4, { area: 2, travel: 'air', curve: -20, endType: 'treasure', endCity: 'バクー空港', patternOverride: ['bad', 'treasure', 'skill', 'good'] });
+    const riyadh = addSegment(istanbul, 46.7, 24.7, 4, { area: 2, travel: 'air', curve: 20, endType: 'skill', endCity: 'リヤド空路', patternOverride: ['skill', 'bad', 'treasure', 'good'] });
+    connectToExisting(riyadh, cairo, 3, { area: 2, travel: 'air', curve: 18, patternOverride: ['good', 'bad', 'money'] });
 
     // MID-BOSS ② right after Cairo!
     const mid2 = addSegment(cairo, 38.0, 28.0, 1, { area: 2, endType: 'midboss', midBossId: 'mid_2', endCity: '👹 中ボス② ファラオ・ピラミッド' });
@@ -655,19 +658,19 @@ window.PBLifeData = (() => {
 
     const asiaSplit = addSegment(mid3, 77.2, 28.6, 3, {
       area: 3, endType: 'branch', endCity: 'デリー', endLabel: 'アジア分岐',
-      branchLabels: ['🐫 北方シルクロード（北京・ソウル経由：スキル＆宝箱）', '🌴 東南アジア・モンスーン航路（バンコク・シンガポール経由：大金＆協力）']
+      branchLabels: ['🐫 北方シルクロード（ウランバートル・北京経由：スキル＆宝箱）', '🌴 東南アジア・モンスーン航路（バンコク・シンガポール経由：大金＆協力）']
     });
 
-    // Asia North: Delhi -> Beijing -> Seoul -> Tokyo
-    const beijing = addSegment(asiaSplit, 116.4, 39.9, 9, { area: 3, curve: -45, endType: 'treasure', endCity: '北京' });
+    // Asia North: Delhi -> Ulaanbaatar -> Seoul -> Tokyo (~13 steps)
+    const beijing = addSegment(asiaSplit, 106.9, 47.9, 6, { area: 3, curve: -35, endType: 'treasure', endCity: 'ウランバートル' });
     const seoul = addSegment(beijing, 127.0, 37.6, 5, { area: 3, endType: 'ally', endCity: 'ソウル' });
-    const tokyo = addSegment(seoul, 139.7, 35.7, 5, { area: 3, travel: 'sea', endType: 'town', townTier: 2, endCity: '東京', endLabel: '🗼 東京\nチェックポイント④' });
+    const tokyo = addSegment(seoul, 139.7, 35.7, 3, { area: 3, travel: 'sea', endType: 'town', townTier: 2, endCity: '東京', endLabel: '🗼 東京\nチェックポイント④' });
     checkpoints.push(tokyo);
 
-    // Asia South: Delhi -> Bangkok -> Singapore -> Tokyo
-    const bangkok = addSegment(asiaSplit, 100.5, 13.8, 7, { area: 3, endType: 'money', endCity: 'バンコク', patternOverride: ['money', 'good', 'coop', 'money'] });
-    const singapore = addSegment(bangkok, 103.8, 1.3, 5, { area: 3, travel: 'sea', endType: 'coop', endCity: 'シンガポール' });
-    connectToExisting(singapore, tokyo, 9, { area: 3, travel: 'sea', curve: 55, patternOverride: ['money', 'good', 'ally', 'bad', 'money', 'treasure'] });
+    // Asia South: Delhi -> Bangkok -> Singapore -> Tokyo (~13 steps — matches Asia North!)
+    const bangkok = addSegment(asiaSplit, 100.5, 13.8, 5, { area: 3, endType: 'money', endCity: 'バンコク', patternOverride: ['money', 'good', 'coop', 'money'] });
+    const singapore = addSegment(bangkok, 103.8, 1.3, 3, { area: 3, travel: 'sea', endType: 'coop', endCity: 'シンガポール' });
+    connectToExisting(singapore, tokyo, 5, { area: 3, travel: 'sea', curve: 55, patternOverride: ['money', 'good', 'ally', 'bad', 'money', 'treasure'] });
 
     // MID-BOSS ④ right after Tokyo!
     const mid4 = addSegment(tokyo, 141.5, 28.0, 1, { area: 3, travel: 'sea', endType: 'midboss', midBossId: 'mid_4', endCity: '👹 中ボス④ スプートニク・コア' });
@@ -675,19 +678,20 @@ window.PBLifeData = (() => {
     // ==================== 4. INTERCONTINENTAL ②: ASIA -> AMERICAS ====================
     const pacificSplit = addSegment(mid4, 143.0, 19.0, 3, {
       area: 4, travel: 'sea', endType: 'branch', endCity: '太平洋ゲート', endLabel: '大陸移動②\n航路 or 空路',
-      branchLabels: ['🚢 オセアニア・シドニー経由 南太平洋航路（大金＆最強仲間！）', '✈️ 太平洋ジェット空路（ホノルル経由：超近道＆宝箱・スキル！）']
+      branchLabels: ['🚢 オセアニア・シドニー経由 南大洋航路（大金＆最強仲間！）', '✈️ 南半球ジェット空路（宝箱・スキル重視！）']
     });
 
-    // Sea Route: Sydney -> South Pacific -> Buenos Aires -> Rio
-    const sydney = addSegment(pacificSplit, 151.2, -33.9, 9, { area: 4, travel: 'sea', curve: 35, endType: 'ally', endCity: 'シドニー港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
-    const southPac = addSegment(sydney, 45.0, -49.0, 10, { area: 4, travel: 'sea', curve: 45, endType: 'treasure', endCity: '南大洋航路' });
-    const buenos = addSegment(southPac, -58.4, -34.6, 10, { area: 4, travel: 'sea', curve: 45, endType: 'money', endCity: 'ブエノスアイレス' });
-    const rio = addSegment(buenos, -43.2, -22.9, 6, { area: 4, travel: 'land', endType: 'town', townTier: 3, endCity: 'リオデジャネイロ', endLabel: '🌴 リオデジャネイロ\nチェックポイント⑤' });
+    // Sea Route: Sydney -> South Pacific -> Buenos Aires -> Rio (22 steps)
+    const sydney = addSegment(pacificSplit, 151.2, -33.9, 6, { area: 4, travel: 'sea', curve: 35, endType: 'ally', endCity: 'シドニー港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
+    const southPac = addSegment(sydney, 45.0, -49.0, 6, { area: 4, travel: 'sea', curve: 45, endType: 'treasure', endCity: '南大洋航路' });
+    const buenos = addSegment(southPac, -58.4, -34.6, 6, { area: 4, travel: 'sea', curve: 45, endType: 'money', endCity: 'ブエノスアイレス' });
+    const rio = addSegment(buenos, -43.2, -22.9, 4, { area: 4, travel: 'land', endType: 'town', townTier: 3, endCity: 'リオデジャネイロ', endLabel: '🌴 リオデジャネイロ\nチェックポイント⑤' });
     checkpoints.push(rio);
 
-    // Air Route: Pacific -> Indian/Atlantic Air Express -> Rio
-    const capeAir = addSegment(pacificSplit, 60.0, -18.0, 7, { area: 4, travel: 'air', curve: -30, endType: 'skill', endCity: '南半球ジェット空路', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
-    connectToExisting(capeAir, rio, 8, { area: 4, travel: 'air', curve: 35, patternOverride: ['treasure', 'bad', 'good', 'ally', 'money'] });
+    // Air Route: Pacific -> Indian/Atlantic Air Express -> Rio (21 steps — balanced!)
+    const jakartaAir = addSegment(pacificSplit, 106.8, -6.2, 7, { area: 4, travel: 'air', curve: -25, endType: 'skill', endCity: 'ジャカルタ空路', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
+    const capeAir = addSegment(jakartaAir, 18.4, -33.9, 7, { area: 4, travel: 'air', curve: 25, endType: 'treasure', endCity: 'ケープタウン空路', patternOverride: ['treasure', 'bad', 'good', 'ally'] });
+    connectToExisting(capeAir, rio, 7, { area: 4, travel: 'air', curve: 25, patternOverride: ['good', 'bad', 'money', 'skill', 'ally'] });
 
     // MID-BOSS ⑤ right after Rio!
     const mid5 = addSegment(rio, -53.0, -12.0, 1, { area: 4, endType: 'midboss', midBossId: 'mid_5', endCity: '👹 中ボス⑤ スパルタ大将軍' });
@@ -702,17 +706,18 @@ window.PBLifeData = (() => {
     // ==================== 6. FINAL ATLANTIC CROSSING -> BOSS CASTLE ====================
     const atlanticSplit = addSegment(newYork, -58.0, 43.0, 3, {
       area: 4, travel: 'sea', endType: 'branch', endCity: '大西洋前線', endLabel: '最終進撃！\n航路 or 空路',
-      branchLabels: ['🚢 大西洋・連合艦隊ルート（全員強化＆宝箱）', '✈️ 北極圏・超音速空路（最短でラスボス城へ突入！）']
+      branchLabels: ['🚢 大西洋・連合艦隊ルート（全員強化＆宝箱）', '✈️ 北極圏・グリーンランド空路（スキル＆宝箱！）']
     });
 
     const [bx, by] = proj(-22.0, 64.1);
     const bossNode = addNode({ x: bx, y: by, type: 'boss', area: 4, city: 'ラスボス城', label: '💀 ラスボス城\n地球防衛最終決戦' });
 
+    // Both final routes: ~9-10 steps!
     const azores = addSegment(atlanticSplit, -28.0, 39.0, 5, { area: 4, travel: 'sea', endType: 'coop', endCity: 'アゾレス基地', patternOverride: ['coop', 'treasure', 'ally', 'good'] });
     connectToExisting(azores, bossNode, 5, { area: 4, travel: 'sea', curve: 25, patternOverride: ['treasure', 'coop', 'ally', 'good'] });
 
-    const greenland = addSegment(atlanticSplit, -44.0, 61.0, 4, { area: 4, travel: 'air', curve: -25, endType: 'skill', endCity: 'グリーンランド空路', patternOverride: ['bad', 'skill', 'treasure'] });
-    connectToExisting(greenland, bossNode, 3, { area: 4, travel: 'air', patternOverride: ['coop', 'good'] });
+    const greenland = addSegment(atlanticSplit, -44.0, 61.0, 5, { area: 4, travel: 'air', curve: -25, endType: 'skill', endCity: 'グリーンランド空路', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
+    connectToExisting(greenland, bossNode, 4, { area: 4, travel: 'air', patternOverride: ['coop', 'good', 'treasure'] });
 
     return { nodes, checkpoints, bossNode };
   })();

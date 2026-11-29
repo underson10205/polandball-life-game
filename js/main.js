@@ -826,14 +826,20 @@
       const bInfo = st.branchInfo || {
         label: node.label || 'ルート分岐',
         city: node.city || '',
-        branchLabels: node.branchLabels || ['ルート1', 'ルート2']
+        branchLabels: node.branchLabels || ['ルート1', 'ルート2'],
+        previews: []
       };
-      const opt0 = bInfo.branchLabels?.[0] || 'ルート1';
-      const opt1 = bInfo.branchLabels?.[1] || 'ルート2';
+      const fmtPreview = (pv) => {
+        if (!pv) return '';
+        const cityStr = pv.city ? `（${pv.city}）` : '';
+        return ` → 【${pv.icon} ${pv.name}${cityStr}に着地！】`;
+      };
+      const opt0 = (bInfo.branchLabels?.[0] || 'ルート1') + fmtPreview(bInfo.previews?.[0]);
+      const opt1 = (bInfo.branchLabels?.[1] || 'ルート2') + fmtPreview(bInfo.previews?.[1]);
       card.className = 'modal-card';
       card.innerHTML = `
         <div class="modal-title">🔀 ${escapeHtml((bInfo.label || 'ルート分岐').replace('\n', ' '))}（${escapeHtml(bInfo.city || '分岐点')}）</div>
-        <p class="modal-body">${escapeHtml(active.name)} が分岐点に到着しました！（残り ${st.pendingSteps} マス）<br>${isMyTurn ? 'どちらの道へ進むか選んでください：' : `👀 ${escapeHtml(active.name)} がルートを選んでいます（全員で画面共有中）`}</p>
+        <p class="modal-body">${escapeHtml(active.name)} が分岐点に到着しました！（残り ${st.pendingSteps} マス）<br>${isMyTurn ? '着地するマスを見て、どちらの道へ進むか選んでください：' : `👀 ${escapeHtml(active.name)} がルートを選んでいます（全員で画面共有中）`}</p>
         <div class="modal-actions" style="justify-content:stretch;flex-direction:column;">
           <button class="btn primary" id="btn-branch-0" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(opt0)}</button>
           <button class="btn accent" id="btn-branch-1" ${isMyTurn ? '' : 'disabled'}>${escapeHtml(opt1)}</button>

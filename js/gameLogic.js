@@ -246,6 +246,33 @@ window.PBLifeLogic = (() => {
     return { roll, rolls, usedExpress: doExpress };
   }
 
+  function previewBranchLanding(state, branchNode, choiceIdx) {
+    if (!branchNode || !branchNode.next || !branchNode.next[choiceIdx]) return null;
+    let curId = branchNode.next[choiceIdx];
+    let stepsLeft = Math.max(0, state.pendingSteps - 1);
+    const defeated = state.defeatedMidBosses || [];
+
+    while (stepsLeft > 0) {
+      const n = D.getNode(curId);
+      if (!n) break;
+      if (n.type === 'town' || n.type === 'boss') break;
+      if (n.type === 'midboss' && n.midBossId && !defeated.includes(n.midBossId)) break;
+      if (!n.next || n.next.length === 0 || n.next.length > 1) break;
+      curId = n.next[0];
+      stepsLeft--;
+    }
+
+    const landNode = D.getNode(curId);
+    const meta = D.NODE_META[landNode.type] || { icon: '📍', name: 'マス' };
+    return {
+      nodeId: landNode.id,
+      type: landNode.type,
+      icon: meta.icon,
+      name: meta.name,
+      city: landNode.city || ''
+    };
+  }
+
   // Advances 1 step; returns status: 'moved' | 'branch' | 'arrived_town' | 'arrived_midboss' | 'arrived_boss' | 'arrived_land'
   function stepPlayerOnce(state) {
     const p = state.players[state.activePid];
@@ -263,7 +290,11 @@ window.PBLifeLogic = (() => {
         nodeId: curNode.id,
         label: curNode.label || 'ルート分岐',
         city: curNode.city || '',
-        branchLabels: curNode.branchLabels || ['ルート1', 'ルート2']
+        branchLabels: curNode.branchLabels || ['ルート1', 'ルート2'],
+        previews: [
+          previewBranchLanding(state, curNode, 0),
+          previewBranchLanding(state, curNode, 1)
+        ]
       };
       return { status: 'branch', node: curNode };
     }
@@ -1100,7 +1131,7 @@ window.PBLifeLogic = (() => {
     const bossData = b.isMidBoss ? D.getMidBoss(b.bossId) : D.getBoss(b.bossId);
     b.bossTurnCount++;
 
-    const sk = (b.bossTurnCount % 3 === 0)
+    const sk = (b.bossTurnCount % 2 === 0)
       ? bossData.skills[3]
       : pick(bossData.skills.slice(0, 3));
 
