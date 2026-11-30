@@ -683,107 +683,137 @@ window.PBLifeData = (() => {
     // ==================== 1. EUROPE & RUSSIA ====================
     const [wx, wy] = proj(21.0, 52.2);
     const warsaw = addNode({ x: wx, y: wy, type: 'start', area: 1, city: 'ワルシャワ', label: '🚩 ワルシャワ\n世界一周スタート' });
-    const berlin = addSegment(warsaw, 13.4, 52.5, 3, { area: 1, endType: 'money', endCity: 'ベルリン' });
-    const london = addSegment(berlin, -0.1, 51.5, 4, { area: 1, curve: -20, endType: 'ally', endCity: 'ロンドン' });
-    const paris = addSegment(london, 2.3, 48.8, 2, {
+    const berlin = addSegment(warsaw, 13.4, 52.5, 2, { area: 1, endType: 'money', endCity: 'ベルリン' });
+    const london = addSegment(berlin, -0.1, 51.5, 3, { area: 1, curve: -18, endType: 'ally', endCity: 'ロンドン' });
+    const paris = addSegment(london, 2.3, 48.8, 1, {
       area: 1, endType: 'branch', endCity: 'パリ', endLabel: '欧州・ロシア分岐',
-      branchLabels: ['❄️ 北欧・バルト海ルート（ストックホルム・ヘルシンキ経由：宝箱＆スキル）', '🏛️ 南欧・地中海ルート（ローマ・イスタンブール経由：安全＆大金）']
+      branchLabels: ['❄️ 北欧・バルト海ルート（オランダ・デンマーク・スウェーデン・フィンランド）', '🏛️ 南欧・バルカンルート（スペイン・イタリア・ギリシャ・トルコ・ウクライナ）']
     });
 
-    // Branch 1A: Paris -> Stockholm -> Helsinki -> Moscow (~10 steps)
-    const stockholm = addSegment(paris, 18.1, 59.3, 4, { area: 1, curve: -22, endType: 'treasure', endCity: 'ストックホルム', patternOverride: ['bad', 'treasure', 'skill', 'ally'] });
-    const helsinki = addSegment(stockholm, 24.9, 60.2, 2, { area: 1, curve: -12, endType: 'skill', endCity: 'ヘルシンキ', patternOverride: ['skill', 'good'] });
-    const moscow = addSegment(helsinki, 37.6, 55.7, 4, { area: 1, endType: 'town', townTier: 1, endCity: 'モスクワ', endLabel: '🏰 モスクワ\nチェックポイント①' });
+    // Branch 1A: Paris -> Amsterdam -> Copenhagen -> Trondheim -> Stockholm -> Helsinki -> St. Petersburg -> Moscow (11 steps)
+    const amsterdam = addSegment(paris, 4.9, 52.4, 1, { area: 1, endType: 'money', endCity: 'アムステルダム', patternOverride: ['money'] });
+    const copenhagen = addSegment(amsterdam, 12.6, 55.7, 2, { area: 1, endType: 'treasure', endCity: 'コペンハーゲン', patternOverride: ['bad', 'treasure'] });
+    const trondheim = addSegment(copenhagen, 10.4, 63.4, 2, { area: 1, endType: 'good', endCity: 'トロンハイム', patternOverride: ['good', 'money'] });
+    const stockholm = addSegment(trondheim, 18.1, 59.3, 1, { area: 1, endType: 'ally', endCity: 'ストックホルム', patternOverride: ['ally'] });
+    const helsinki = addSegment(stockholm, 24.9, 60.2, 1, { area: 1, endType: 'skill', endCity: 'ヘルシンキ', patternOverride: ['skill'] });
+    const stpetersburg = addSegment(helsinki, 30.3, 59.9, 1, { area: 1, endType: 'money', endCity: 'サンクトペテルブルク', patternOverride: ['money'] });
+    const moscow = addSegment(stpetersburg, 37.6, 55.7, 2, { area: 1, endType: 'town', townTier: 1, endCity: 'モスクワ', endLabel: '🏰 モスクワ\nチェックポイント①' });
     checkpoints.push(moscow);
 
-    // Branch 1B: Paris -> Rome -> Istanbul -> Moscow (~10 steps — balanced!)
-    const rome = addSegment(paris, 12.5, 41.9, 3, { area: 1, curve: 22, endType: 'money', endCity: 'ローマ', patternOverride: ['money', 'good', 'coop'] });
-    const istanbul = addSegment(rome, 29.0, 41.0, 4, { area: 1, curve: 18, endType: 'ally', endCity: 'イスタンブール', patternOverride: ['money', 'ally', 'good', 'coop'] });
-    connectToExisting(istanbul, moscow, 3, { area: 1, curve: 16, patternOverride: ['good', 'money', 'ally'] });
+    // Branch 1B: Paris -> Madrid -> Rome -> Athens -> Istanbul -> Kyiv -> Moscow (11 steps — balanced!)
+    const madrid = addSegment(paris, -3.7, 40.4, 2, { area: 1, endType: 'money', endCity: 'マドリード', patternOverride: ['money', 'good'] });
+    const rome = addSegment(madrid, 12.5, 41.9, 2, { area: 1, curve: 18, endType: 'ally', endCity: 'ローマ', patternOverride: ['good', 'ally'] });
+    const athens = addSegment(rome, 23.7, 38.0, 2, { area: 1, curve: 12, endType: 'coop', endCity: 'アテネ', patternOverride: ['money', 'coop'] });
+    const istanbul = addSegment(athens, 29.0, 41.0, 1, { area: 1, endType: 'treasure', endCity: 'イスタンブール', patternOverride: ['treasure'] });
+    const kyiv = addSegment(istanbul, 30.5, 50.4, 2, { area: 1, endType: 'money', endCity: 'キーウ', patternOverride: ['money', 'ally'] });
+    connectToExisting(kyiv, moscow, 2, { area: 1, patternOverride: ['good', 'money'] });
 
     // MID-BOSS ① right after Moscow!
-    const mid1 = addSegment(moscow, 35.0, 46.5, 1, { area: 1, endType: 'midboss', midBossId: 'mid_1', endCity: '👹 中ボス① プロイセン騎士王' });
+    const mid1 = addSegment(moscow, 38.0, 46.5, 1, { area: 1, endType: 'midboss', midBossId: 'mid_1', endCity: '👹 中ボス① プロイセン騎士王' });
 
-    // ==================== 2. FULL AFRICA TOUR (NORTH -> WEST / EAST -> SOUTH!) ====================
-    const cairoSplit = addSegment(mid1, 31.2, 30.0, 5, {
-      area: 2, endType: 'branch', endCity: 'カイロ分岐', endLabel: 'アフリカ縦断！\n西海岸 or 東サバンナ',
-      branchLabels: ['🌊 西アフリカ大西洋ルート（カサブランカ・ラゴス経由：大金＆仲間）', '🦁 東アフリカ・サバンナルート（アディスアベバ・ナイロビ経由：宝箱＆スキル）']
+    // ==================== 2. FULL AFRICA MULTI-COUNTRY TOUR ====================
+    const cairoSplit = addSegment(mid1, 31.2, 30.0, 4, {
+      area: 2, endType: 'branch', endCity: 'カイロ分岐', endLabel: 'アフリカ縦断！\n西海岸 or 東＆マダガスカル',
+      branchLabels: ['🌊 北・西・中央アフリカ縦断（リビア・アルジェリア・モロッコ・セネガル・ナイジェリア・コンゴ）', '🦁 東アフリカ＆マダガスカル縦断（スーダン・エチオピア・ケニア・タンザニア・マダガスカル）']
     });
 
-    // Branch 2A (West Africa): Cairo -> Casablanca -> Lagos -> Cape Town (~14 steps)
-    const casablanca = addSegment(cairoSplit, -7.6, 33.6, 5, { area: 2, curve: -18, endType: 'money', endCity: 'カサブランカ', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
-    const lagos = addSegment(casablanca, 3.4, 6.5, 4, { area: 2, curve: 35, endType: 'ally', endCity: 'ラゴス', patternOverride: ['good', 'money', 'coop', 'ally'] });
-    const capetown = addSegment(lagos, 18.4, -33.9, 5, { area: 2, curve: 30, endType: 'town', townTier: 2, endCity: 'ケープタウン', endLabel: '🌍 ケープタウン\nチェックポイント②' });
+    // Branch 2A (North -> West -> Central -> South Africa: 16 steps)
+    const tripoli = addSegment(cairoSplit, 13.2, 32.9, 2, { area: 2, endType: 'money', endCity: 'トリポリ', patternOverride: ['money', 'good'] });
+    const algiers = addSegment(tripoli, 3.0, 36.7, 2, { area: 2, endType: 'coop', endCity: 'アルジェ', patternOverride: ['good', 'coop'] });
+    const casablanca = addSegment(algiers, -7.6, 33.6, 2, { area: 2, endType: 'treasure', endCity: 'カサブランカ', patternOverride: ['money', 'treasure'] });
+    const dakar = addSegment(casablanca, -17.4, 14.7, 3, { area: 2, curve: -18, endType: 'ally', endCity: 'ダカール', patternOverride: ['good', 'ally', 'money'] });
+    const lagos = addSegment(dakar, 3.4, 6.5, 2, { area: 2, curve: 18, endType: 'money', endCity: 'ラゴス', patternOverride: ['money', 'coop'] });
+    const kinshasa = addSegment(lagos, 15.3, -4.3, 2, { area: 2, endType: 'skill', endCity: 'キンシャサ', patternOverride: ['bad', 'skill'] });
+    const capetown = addSegment(kinshasa, 18.4, -33.9, 3, { area: 2, endType: 'town', townTier: 2, endCity: 'ケープタウン', endLabel: '🌍 ケープタウン\nチェックポイント②' });
     checkpoints.push(capetown);
 
-    // Branch 2B (East Africa): Cairo -> Addis Ababa -> Nairobi -> Cape Town (~14 steps — balanced!)
-    const addis = addSegment(cairoSplit, 38.7, 9.0, 4, { area: 2, curve: -20, endType: 'treasure', endCity: 'アディスアベバ', patternOverride: ['bad', 'treasure', 'skill', 'good'] });
-    const nairobi = addSegment(addis, 36.8, -1.3, 3, { area: 2, curve: -10, endType: 'skill', endCity: 'ナイロビ', patternOverride: ['skill', 'bad', 'treasure'] });
-    connectToExisting(nairobi, capetown, 7, { area: 2, curve: -35, patternOverride: ['treasure', 'good', 'bad', 'ally', 'money', 'skill'] });
+    // Branch 2B (East Africa & Madagascar -> South Africa: 16 steps — balanced!)
+    const khartoum = addSegment(cairoSplit, 32.5, 15.5, 3, { area: 2, endType: 'treasure', endCity: 'ハルツーム', patternOverride: ['bad', 'treasure', 'good'] });
+    const addis = addSegment(khartoum, 38.7, 9.0, 2, { area: 2, endType: 'skill', endCity: 'アディスアベバ', patternOverride: ['skill', 'good'] });
+    const nairobi = addSegment(addis, 36.8, -1.3, 2, { area: 2, endType: 'ally', endCity: 'ナイロビ', patternOverride: ['money', 'ally'] });
+    const dar = addSegment(nairobi, 39.3, -6.8, 2, { area: 2, endType: 'money', endCity: 'ダルエスサラーム', patternOverride: ['good', 'money'] });
+    const madagascar = addSegment(dar, 47.5, -18.9, 3, { area: 2, travel: 'sea', endType: 'treasure', endCity: 'マダガスカル', patternOverride: ['treasure', 'ally', 'bad'] });
+    connectToExisting(madagascar, capetown, 4, { area: 2, travel: 'sea', curve: 22, patternOverride: ['good', 'money', 'skill'] });
 
     // MID-BOSS ② right after Cape Town!
     const mid2 = addSegment(capetown, 29.0, -29.0, 1, { area: 2, endType: 'midboss', midBossId: 'mid_2', endCity: '👹 中ボス② ファラオ・ピラミッド' });
 
-    // ==================== 3. INDIAN OCEAN -> MIDDLE EAST & SOUTH ASIA ====================
-    const dubai = addSegment(mid2, 55.3, 25.2, 7, { area: 2, travel: 'sea', curve: -45, endType: 'money', endCity: 'ドバイ' });
-    const mumbai = addSegment(dubai, 72.9, 19.1, 5, { area: 3, curve: 25, endType: 'town', townTier: 2, endCity: 'ムンバイ', endLabel: '🕌 ムンバイ\nチェックポイント③' });
+    // ==================== 3. MIDDLE EAST & SOUTH ASIA ====================
+    const riyadh = addSegment(mid2, 46.7, 24.7, 4, { area: 2, travel: 'sea', curve: 140, endType: 'money', endCity: 'リヤド' });
+    const dubai = addSegment(riyadh, 55.3, 25.2, 2, { area: 2, endType: 'treasure', endCity: 'ドバイ' });
+    const tehran = addSegment(dubai, 51.4, 35.7, 2, { area: 3, endType: 'ally', endCity: 'テヘラン' });
+    const mumbai = addSegment(tehran, 72.9, 19.1, 4, { area: 3, curve: 18, endType: 'town', townTier: 2, endCity: 'ムンバイ', endLabel: '🕌 ムンバイ\nチェックポイント③' });
     checkpoints.push(mumbai);
 
     // MID-BOSS ③ right after Mumbai!
     const mid3 = addSegment(mumbai, 75.5, 24.0, 1, { area: 3, endType: 'midboss', midBossId: 'mid_3', endCity: '👹 中ボス③ モンゴル帝国ハーン' });
 
     const asiaSplit = addSegment(mid3, 77.2, 28.6, 2, {
-      area: 3, endType: 'branch', endCity: 'デリー', endLabel: 'ユーラシア＆アジア分岐',
-      branchLabels: ['🚂 ロシア・シベリア鉄道ルート（ノヴォシビルスク・ウラジオストク経由：宝箱＆スキル）', '🌴 東南アジア・モンスーン航路（バンコク・シンガポール経由：大金＆協力）']
+      area: 3, endType: 'branch', endCity: 'デリー', endLabel: 'ユーラシア＆アジア大横断',
+      branchLabels: ['🚂 中央アジア・シベリア・東アジアルート（ウズベキスタン・ロシア・モンゴル・中国・韓国）', '🌴 東南アジア諸島ルート（タイ・ベトナム・シンガポール・インドネシア・フィリピン・台湾）']
     });
 
-    // Branch 3A (Russia / Siberia!): Delhi -> Novosibirsk -> Vladivostok -> Tokyo (~14 steps)
-    const novosibirsk = addSegment(asiaSplit, 82.9, 55.0, 5, { area: 3, curve: -25, endType: 'treasure', endCity: 'ノヴォシビルスク', patternOverride: ['bad', 'treasure', 'skill', 'ally', 'good'] });
-    const vladivostok = addSegment(novosibirsk, 131.9, 43.1, 6, { area: 3, curve: -25, endType: 'ally', endCity: 'ウラジオストク', patternOverride: ['treasure', 'good', 'skill', 'bad', 'ally'] });
-    const tokyo = addSegment(vladivostok, 139.7, 35.7, 3, { area: 3, travel: 'sea', endType: 'town', townTier: 2, endCity: '東京', endLabel: '🗼 東京\nチェックポイント④' });
+    // Branch 3A (Central Asia -> Siberia -> Mongolia -> China -> Korea -> Japan: 16 steps)
+    const tashkent = addSegment(asiaSplit, 69.2, 41.3, 2, { area: 3, endType: 'money', endCity: 'タシケント', patternOverride: ['good', 'money'] });
+    const novosibirsk = addSegment(tashkent, 82.9, 55.0, 4, { area: 3, endType: 'treasure', endCity: 'ノヴォシビルスク', patternOverride: ['bad', 'treasure', 'skill', 'good'] });
+    const ulaan = addSegment(novosibirsk, 106.9, 47.9, 4, { area: 3, endType: 'ally', endCity: 'ウランバートル', patternOverride: ['good', 'ally', 'money', 'treasure'] });
+    const beijing = addSegment(ulaan, 116.4, 39.9, 2, { area: 3, endType: 'treasure', endCity: '北京', patternOverride: ['treasure', 'good'] });
+    const seoul = addSegment(beijing, 127.0, 37.6, 2, { area: 3, endType: 'skill', endCity: 'ソウル', patternOverride: ['skill', 'ally'] });
+    const tokyo = addSegment(seoul, 139.7, 35.7, 3, { area: 3, travel: 'sea', endType: 'town', townTier: 2, endCity: '東京', endLabel: '🗼 東京\nチェックポイント④' });
     checkpoints.push(tokyo);
 
-    // Branch 3B (Southeast Asia): Delhi -> Bangkok -> Singapore -> Tokyo (~14 steps — balanced!)
-    const bangkok = addSegment(asiaSplit, 100.5, 13.8, 5, { area: 3, endType: 'money', endCity: 'バンコク', patternOverride: ['money', 'good', 'coop', 'money'] });
-    const singapore = addSegment(bangkok, 103.8, 1.3, 3, { area: 3, travel: 'sea', endType: 'coop', endCity: 'シンガポール' });
-    connectToExisting(singapore, tokyo, 6, { area: 3, travel: 'sea', curve: 55, patternOverride: ['money', 'good', 'ally', 'bad', 'money', 'treasure'] });
+    // Branch 3B (Thailand -> Vietnam -> Singapore -> Indonesia -> Philippines -> Taiwan -> Japan: ~15 steps)
+    const bangkok = addSegment(asiaSplit, 100.5, 13.8, 3, { area: 3, endType: 'money', endCity: 'バンコク', patternOverride: ['money', 'good', 'coop'] });
+    const hanoi = addSegment(bangkok, 105.8, 21.0, 2, { area: 3, endType: 'ally', endCity: 'ハノイ', patternOverride: ['good', 'ally'] });
+    const singapore = addSegment(hanoi, 103.8, 1.3, 3, { area: 3, travel: 'sea', endType: 'coop', endCity: 'シンガポール', patternOverride: ['money', 'coop', 'good'] });
+    const jakarta = addSegment(singapore, 106.8, -6.2, 2, { area: 3, travel: 'sea', endType: 'treasure', endCity: 'ジャカルタ', patternOverride: ['treasure', 'bad'] });
+    const manila = addSegment(jakarta, 121.0, 14.6, 2, { area: 3, travel: 'sea', endType: 'money', endCity: 'マニラ', patternOverride: ['money', 'ally'] });
+    const taipei = addSegment(manila, 121.5, 25.0, 2, { area: 3, travel: 'sea', endType: 'skill', endCity: '台北', patternOverride: ['good', 'skill'] });
+    connectToExisting(taipei, tokyo, 2, { area: 3, travel: 'sea', patternOverride: ['money', 'treasure'] });
 
     // MID-BOSS ④ right after Tokyo!
     const mid4 = addSegment(tokyo, 142.5, 27.0, 1, { area: 3, travel: 'sea', endType: 'midboss', midBossId: 'mid_4', endCity: '👹 中ボス④ スプートニク・コア' });
 
-    // ==================== 4. INTERCONTINENTAL: OCEANIA -> SOUTH AMERICA ====================
-    const pacificSplit = addSegment(mid4, 145.0, 18.0, 3, {
+    // ==================== 4. OCEANIA & SOUTH AMERICA ====================
+    const pacificSplit = addSegment(mid4, 145.0, 18.0, 2, {
       area: 4, travel: 'sea', endType: 'branch', endCity: '太平洋ゲート', endLabel: '大陸移動！\nオセアニア航路 or 南半球空路',
-      branchLabels: ['🚢 オセアニア・シドニー経由 南大洋航路（大金＆最強仲間！）', '✈️ ジャカルタ・南大西洋ジェット空路（宝箱・スキル重視！）']
+      branchLabels: ['🚢 オセアニア＆南米南部航路（豪州・ニュージーランド・チリ・アルゼンチン）', '✈️ 南半球＆アンデス空路（マレーシア・スリランカ・アンゴラ・ペルー）']
     });
 
-    // Sea Route: Sydney -> South Ocean -> Buenos Aires -> Rio (~21 steps)
-    const sydney = addSegment(pacificSplit, 151.2, -33.9, 6, { area: 4, travel: 'sea', curve: 35, endType: 'ally', endCity: 'シドニー港', patternOverride: ['money', 'good', 'ally', 'money', 'coop'] });
-    const southPac = addSegment(sydney, 45.0, -49.0, 6, { area: 4, travel: 'sea', curve: 45, endType: 'treasure', endCity: '南大洋航路' });
-    const buenos = addSegment(southPac, -58.4, -34.6, 5, { area: 4, travel: 'sea', curve: 45, endType: 'money', endCity: 'ブエノスアイレス' });
-    const rio = addSegment(buenos, -43.2, -22.9, 4, { area: 4, travel: 'land', endType: 'town', townTier: 3, endCity: 'リオデジャネイロ', endLabel: '🌴 リオデジャネイロ\nチェックポイント⑤' });
+    // Sea Route: Perth -> Sydney -> Auckland -> Santiago -> Buenos Aires -> Rio (~18 steps)
+    const perth = addSegment(pacificSplit, 115.9, -31.9, 4, { area: 4, travel: 'sea', curve: -20, endType: 'money', endCity: 'パース', patternOverride: ['money', 'good', 'ally'] });
+    const sydney = addSegment(perth, 151.2, -33.9, 3, { area: 4, endType: 'ally', endCity: 'シドニー', patternOverride: ['good', 'ally', 'coop'] });
+    const auckland = addSegment(sydney, 174.8, -36.8, 2, { area: 4, travel: 'sea', endType: 'treasure', endCity: 'オークランド', patternOverride: ['treasure', 'good'] });
+    const santiago = addSegment(auckland, -70.6, -33.4, 4, { area: 4, travel: 'sea', curve: 35, endType: 'skill', endCity: 'サンティアゴ', patternOverride: ['money', 'bad', 'skill'] });
+    const buenos = addSegment(santiago, -58.4, -34.6, 2, { area: 4, endType: 'money', endCity: 'ブエノスアイレス', patternOverride: ['money', 'coop'] });
+    const rio = addSegment(buenos, -43.2, -22.9, 3, { area: 4, endType: 'town', townTier: 3, endCity: 'リオデジャネイロ', endLabel: '🌴 リオデジャネイロ\nチェックポイント⑤' });
     checkpoints.push(rio);
 
-    // Air Route: Pacific -> Jakarta -> South Atlantic Air -> Rio (~21 steps — balanced!)
-    const jakartaAir = addSegment(pacificSplit, 106.8, -6.2, 7, { area: 4, travel: 'air', curve: -25, endType: 'skill', endCity: 'ジャカルタ空路', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
-    const southAtlAir = addSegment(jakartaAir, -12.0, -32.0, 7, { area: 4, travel: 'air', curve: 25, endType: 'treasure', endCity: '南大西洋空路', patternOverride: ['treasure', 'bad', 'good', 'ally'] });
-    connectToExisting(southAtlAir, rio, 7, { area: 4, travel: 'air', curve: 20, patternOverride: ['good', 'bad', 'money', 'skill', 'ally'] });
+    // Air Route: Kuala Lumpur -> Colombo -> Luanda -> Lima -> Rio (~18 steps — balanced!)
+    const klAir = addSegment(pacificSplit, 101.7, 3.1, 4, { area: 4, travel: 'air', curve: -18, endType: 'skill', endCity: 'クアラルンプール', patternOverride: ['bad', 'skill', 'treasure'] });
+    const colomboAir = addSegment(klAir, 79.9, 6.9, 3, { area: 4, travel: 'air', endType: 'money', endCity: 'コロンボ', patternOverride: ['money', 'good'] });
+    const luandaAir = addSegment(colomboAir, 13.2, -8.8, 4, { area: 4, travel: 'air', curve: 25, endType: 'treasure', endCity: 'ルアンダ', patternOverride: ['treasure', 'bad', 'ally'] });
+    const limaAir = addSegment(luandaAir, -77.0, -12.0, 4, { area: 4, travel: 'air', curve: 22, endType: 'ally', endCity: 'リマ', patternOverride: ['good', 'ally', 'skill'] });
+    connectToExisting(limaAir, rio, 3, { area: 4, travel: 'air', patternOverride: ['money', 'treasure', 'good'] });
 
     // MID-BOSS ⑤ right after Rio!
     const mid5 = addSegment(rio, -53.0, -12.0, 1, { area: 4, endType: 'midboss', midBossId: 'mid_5', endCity: '👹 中ボス⑤ スパルタ大将軍' });
 
-    // ==================== 5. AMERICAS NORTHBOUND (LATIN AMERICA -> US -> CANADA -> NY!) ====================
-    const mexico = addSegment(mid5, -99.1, 19.4, 7, { area: 4, curve: -50, endType: 'money', endCity: 'メキシコシティ' });
-    const la = addSegment(mexico, -118.2, 34.0, 5, { area: 4, endType: 'treasure', endCity: 'ロサンゼルス' });
-    const vancouver = addSegment(la, -123.1, 49.3, 4, { area: 4, curve: -18, endType: 'skill', endCity: 'バンクーバー' });
-    const toronto = addSegment(vancouver, -79.4, 43.7, 6, { area: 4, curve: -28, endType: 'ally', endCity: 'トロント' });
-    const newYork = addSegment(toronto, -74.0, 40.7, 3, { area: 4, endType: 'town', townTier: 3, endCity: 'ニューヨーク', endLabel: '🗽 ニューヨーク国連本部\n最終準備拠点⑥' });
+    // ==================== 5. LATIN AMERICA -> US -> CANADA -> NEW YORK ====================
+    const bogota = addSegment(mid5, -74.1, 4.7, 3, { area: 4, endType: 'ally', endCity: 'ボゴタ' });
+    const panama = addSegment(bogota, -79.5, 9.0, 2, { area: 4, endType: 'money', endCity: 'パナマシティ' });
+    const mexico = addSegment(panama, -99.1, 19.4, 3, { area: 4, endType: 'treasure', endCity: 'メキシコシティ' });
+    const la = addSegment(mexico, -118.2, 34.0, 3, { area: 4, endType: 'money', endCity: 'ロサンゼルス' });
+    const vancouver = addSegment(la, -123.1, 49.3, 3, { area: 4, endType: 'skill', endCity: 'バンクーバー' });
+    const chicago = addSegment(vancouver, -87.6, 41.9, 4, { area: 4, curve: -18, endType: 'coop', endCity: 'シカゴ' });
+    const toronto = addSegment(chicago, -79.4, 43.7, 2, { area: 4, endType: 'ally', endCity: 'トロント' });
+    const newYork = addSegment(toronto, -74.0, 40.7, 2, { area: 4, endType: 'town', townTier: 3, endCity: 'ニューヨーク', endLabel: '🗽 ニューヨーク国連本部\n最終準備拠点⑥' });
     checkpoints.push(newYork);
 
     // ==================== 6. FINAL ATLANTIC CROSSING -> FINAL BASE TOWN -> BOSS CASTLE ====================
     const atlanticSplit = addSegment(newYork, -58.0, 43.0, 3, {
-      area: 4, travel: 'sea', endType: 'branch', endCity: '大西洋前線', endLabel: '最終進撃！\n航路 or 空路',
-      branchLabels: ['🚢 大西洋・連合艦隊ルート（全員強化＆宝箱）', '✈️ 北極圏・グリーンランド空路（スキル＆宝箱！）']
+      area: 4, travel: 'sea', endType: 'branch', endCity: '大西洋前線', endLabel: '最終進撃！\n欧州大西洋 or 北極圏空路',
+      branchLabels: ['🚢 大西洋・リスボン＆アイルランド航路（全員強化＆宝箱）', '✈️ 北極圏・グリーンランド＆ノルウェー空路（スキル＆宝箱！）']
     });
 
     const [rx, ry] = proj(-24.5, 62.0);
@@ -798,11 +828,13 @@ window.PBLifeData = (() => {
     nodes[reykjavik].next.push(bossNode);
 
     // Both final routes merge at Reykjavik Final Base (~9 steps each!)
-    const azores = addSegment(atlanticSplit, -28.0, 39.0, 5, { area: 4, travel: 'sea', endType: 'coop', endCity: 'アゾレス基地', patternOverride: ['coop', 'treasure', 'ally', 'good'] });
-    connectToExisting(azores, reykjavik, 4, { area: 4, travel: 'sea', curve: 25, patternOverride: ['treasure', 'coop', 'ally', 'good'] });
+    const lisbon = addSegment(atlanticSplit, -9.1, 38.7, 4, { area: 4, travel: 'sea', endType: 'coop', endCity: 'リスボン', patternOverride: ['coop', 'treasure', 'ally'] });
+    const dublin = addSegment(lisbon, -6.3, 53.3, 2, { area: 4, travel: 'sea', endType: 'treasure', endCity: 'ダブリン', patternOverride: ['treasure', 'good'] });
+    connectToExisting(dublin, reykjavik, 3, { area: 4, travel: 'sea', patternOverride: ['coop', 'ally'] });
 
-    const greenland = addSegment(atlanticSplit, -44.0, 61.0, 5, { area: 4, travel: 'air', curve: -25, endType: 'skill', endCity: 'グリーンランド空路', patternOverride: ['bad', 'skill', 'treasure', 'good'] });
-    connectToExisting(greenland, reykjavik, 4, { area: 4, travel: 'air', patternOverride: ['coop', 'good', 'treasure'] });
+    const greenland = addSegment(atlanticSplit, -51.7, 64.2, 4, { area: 4, travel: 'air', curve: -20, endType: 'skill', endCity: 'ヌーク', patternOverride: ['bad', 'skill', 'treasure'] });
+    const tromso = addSegment(greenland, 18.9, 69.6, 3, { area: 4, travel: 'air', curve: -15, endType: 'treasure', endCity: 'トロムソ', patternOverride: ['treasure', 'coop'] });
+    connectToExisting(tromso, reykjavik, 2, { area: 4, travel: 'air', patternOverride: ['good', 'treasure'] });
 
     return { nodes, checkpoints, bossNode };
   })();
