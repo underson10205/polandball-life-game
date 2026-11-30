@@ -1274,7 +1274,8 @@
     };
 
     addCmdBtn('⚔️ 通常攻撃', 'danger', false, () => dispatchAction('battle_cmd', { actionType: 'attack' }));
-    addCmdBtn('🛡️ 防御 (MP+8)', 'secondary', false, () => dispatchAction('battle_cmd', { actionType: 'guard' }));
+    const guardMpGain = Math.max(10, Math.round(L.computeStats(acting).maxMp * 0.18));
+    addCmdBtn(`🛡️ 防御 (MP+${guardMpGain})`, 'secondary', false, () => dispatchAction('battle_cmd', { actionType: 'guard' }));
 
     if (st.uniteGauge >= 100) {
       addCmdBtn('🌟 全員合体技！ユニオンビーム', 'gold', false, () => dispatchAction('battle_cmd', { actionType: 'unite' }));
