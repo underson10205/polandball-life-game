@@ -198,61 +198,367 @@ window.PBLifeView = (() => {
   // ==================== REALISTIC WORLD MAP BACKGROUND (4800 x 2400) ====================
   function drawContinent(ctx, pts, fill, stroke = '#ffffff') {
     if (!pts.length) return;
-    ctx.save();
-    ctx.beginPath();
-    pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y + 10); else ctx.lineTo(x, y + 10); });
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-    ctx.fill();
-
     ctx.beginPath();
     pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 2.4;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = stroke;
     ctx.stroke();
+  }
+
+  function drawLandmarkIllustration(ctx, kind, x, y, label) {
+    ctx.save();
+    ctx.translate(x, y);
+    const ink = '#1e293b';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 36, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = ink;
+
+    if (kind === 'eiffel') {
+      // Eiffel Tower (Paris)
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.moveTo(-24, 8); ctx.quadraticCurveTo(-8, -24, -4, -68);
+      ctx.lineTo(4, -68); ctx.quadraticCurveTo(8, -24, 24, 8);
+      ctx.lineTo(13, 8); ctx.quadraticCurveTo(0, -14, -13, 8);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Platforms
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-16, -20, 32, 6); ctx.strokeRect(-16, -20, 32, 6);
+      ctx.fillRect(-10, -42, 20, 5); ctx.strokeRect(-10, -42, 20, 5);
+      // Antenna
+      ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(0, -82); ctx.stroke();
+    } else if (kind === 'bigben') {
+      // Big Ben (London)
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-13, -52, 26, 60); ctx.strokeRect(-13, -52, 26, 60);
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.moveTo(-16, -52); ctx.lineTo(0, -80); ctx.lineTo(16, -52); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath(); ctx.arc(0, -36, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(0, -42); ctx.moveTo(0, -36); ctx.lineTo(5, -36); ctx.stroke();
+    } else if (kind === 'colosseum') {
+      // Colosseum (Rome)
+      ctx.fillStyle = '#e7d3a8';
+      ctx.beginPath();
+      ctx.roundRect(-34, -30, 68, 38, [12, 12, 4, 4]);
+      ctx.fill(); ctx.stroke();
+      // Broken upper right rim
+      ctx.fillStyle = '#d6bc8b';
+      ctx.fillRect(-34, -40, 42, 12); ctx.strokeRect(-34, -40, 42, 12);
+      // Roman arches
+      ctx.fillStyle = '#78350f';
+      for (const ay of [-22, -6]) {
+        for (let ax = -26; ax <= 26; ax += 13) {
+          ctx.beginPath();
+          ctx.arc(ax, ay, 4.2, Math.PI, 0);
+          ctx.lineTo(ax + 4.2, ay + 6); ctx.lineTo(ax - 4.2, ay + 6); ctx.closePath();
+          ctx.fill();
+        }
+      }
+    } else if (kind === 'basil') {
+      // St. Basil's Cathedral (Moscow)
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-26, -24, 52, 32); ctx.strokeRect(-26, -24, 52, 32);
+      const domes = [[-18, -24, 12, '#ef4444'], [18, -24, 12, '#22c55e'], [0, -34, 16, '#3b82f6']];
+      for (const [dx, dy, dr, col] of domes) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy - dr * 2.1);
+        ctx.bezierCurveTo(dx + dr, dy - dr, dx + dr, dy, dx, dy);
+        ctx.bezierCurveTo(dx - dr, dy, dx - dr, dy - dr, dx, dy - dr * 2.1);
+        ctx.fill(); ctx.stroke();
+      }
+    } else if (kind === 'parthenon') {
+      // Parthenon (Athens)
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-34, 0, 68, 8); ctx.strokeRect(-34, 0, 68, 8);
+      for (let px = -26; px <= 26; px += 13) {
+        ctx.fillRect(px - 3, -28, 6, 28); ctx.strokeRect(px - 3, -28, 6, 28);
+      }
+      ctx.beginPath(); ctx.moveTo(-36, -28); ctx.lineTo(0, -48); ctx.lineTo(36, -28); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (kind === 'pyramid') {
+      // Great Pyramids (Cairo)
+      const tris = [[-22, 8, 26, 36, '#f59e0b'], [14, 8, 30, 48, '#fbbf24'], [30, 8, 18, 26, '#d97706']];
+      for (const [px, py, hw, h, col] of tris) {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(px - hw, py); ctx.lineTo(px, py - h); ctx.lineTo(px + hw, py); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    } else if (kind === 'burj') {
+      // Burj Khalifa (Dubai)
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.moveTo(-16, 8); ctx.lineTo(-10, -24); ctx.lineTo(-6, -48); ctx.lineTo(-2, -74);
+      ctx.lineTo(0, -88); ctx.lineTo(2, -74); ctx.lineTo(6, -48); ctx.lineTo(10, -24); ctx.lineTo(16, 8);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (kind === 'taj') {
+      // Taj Mahal (India)
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-26, -22, 52, 30); ctx.strokeRect(-26, -22, 52, 30);
+      // Central dome
+      ctx.beginPath(); ctx.arc(0, -24, 17, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -41); ctx.lineTo(0, -50); ctx.stroke();
+      // Minarets
+      for (const mx of [-32, 32]) {
+        ctx.fillRect(mx - 3, -34, 6, 42); ctx.strokeRect(mx - 3, -34, 6, 42);
+      }
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.arc(0, 8, 8, Math.PI, 0); ctx.fill();
+    } else if (kind === 'greatwall') {
+      // Great Wall of China
+      ctx.fillStyle = '#d6d3d1';
+      ctx.beginPath();
+      ctx.moveTo(-40, 8); ctx.quadraticCurveTo(-10, -14, 40, 4);
+      ctx.lineTo(40, -12); ctx.quadraticCurveTo(-10, -30, -40, -8); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      for (const tx of [-28, 22]) {
+        ctx.fillStyle = '#a8a29e';
+        ctx.fillRect(tx - 8, -32, 16, 22); ctx.strokeRect(tx - 8, -32, 16, 22);
+      }
+    } else if (kind === 'tokyo') {
+      // Mt. Fuji + Tokyo Tower (Japan!)
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath(); ctx.moveTo(-42, 8); ctx.lineTo(-14, -36); ctx.lineTo(14, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(-24, -20); ctx.lineTo(-14, -36); ctx.lineTo(-4, -20); ctx.lineTo(-10, -16); ctx.lineTo(-14, -21); ctx.lineTo(-18, -16); ctx.closePath(); ctx.fill();
+      // Tokyo Tower
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.moveTo(4, 8); ctx.lineTo(16, -68); ctx.lineTo(28, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(10, -24, 12, 8); ctx.fillRect(12, -46, 8, 7);
+      ctx.beginPath(); ctx.moveTo(16, -68); ctx.lineTo(16, -80); ctx.stroke();
+    } else if (kind === 'mbs') {
+      // Marina Bay Sands (Singapore)
+      ctx.fillStyle = '#cbd5e1';
+      for (const tx of [-20, 0, 20]) {
+        ctx.fillRect(tx - 6, -44, 12, 52); ctx.strokeRect(tx - 6, -44, 12, 52);
+      }
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath(); ctx.roundRect(-34, -52, 68, 10, 5); ctx.fill(); ctx.stroke();
+    } else if (kind === 'opera') {
+      // Sydney Opera House (Australia)
+      ctx.fillStyle = '#f8fafc';
+      const sails = [[-28, 8, -12, -38, 2, 8], [-10, 8, 8, -46, 22, 8], [10, 8, 24, -28, 36, 8]];
+      for (const [x1, y1, cx, cy, x2, y2] of sails) {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    } else if (kind === 'christ') {
+      // Christ the Redeemer (Rio)
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.moveTo(-26, 8); ctx.quadraticCurveTo(0, -34, 26, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-5, -60, 10, 38); ctx.strokeRect(-5, -60, 10, 38);
+      ctx.fillRect(-26, -54, 52, 8); ctx.strokeRect(-26, -54, 52, 8);
+      ctx.beginPath(); ctx.arc(0, -65, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (kind === 'mayan') {
+      // Chichen Itza (Mexico)
+      ctx.fillStyle = '#d6d3d1';
+      for (let i = 0; i < 4; i++) {
+        const w = 60 - i * 12;
+        ctx.fillRect(-w / 2, -2 - i * 10, w, 10);
+        ctx.strokeRect(-w / 2, -2 - i * 10, w, 10);
+      }
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(-9, -46, 18, 12); ctx.strokeRect(-9, -46, 18, 12);
+    } else if (kind === 'liberty') {
+      // Statue of Liberty (New York)
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-14, -14, 28, 22); ctx.strokeRect(-14, -14, 28, 22);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(-6, -52); ctx.lineTo(6, -52); ctx.lineTo(10, -14); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Raised torch arm
+      ctx.beginPath(); ctx.moveTo(5, -48); ctx.lineTo(14, -72); ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(14, -76, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Head
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath(); ctx.arc(0, -58, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (kind === 'goldengate') {
+      // Golden Gate Bridge (California)
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-40, -6); ctx.lineTo(40, -6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-20, 8); ctx.lineTo(-20, -44); ctx.moveTo(20, 8); ctx.lineTo(20, -44); ctx.stroke();
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-40, -6); ctx.quadraticCurveTo(-30, -28, -20, -42); ctx.quadraticCurveTo(0, -10, 20, -42); ctx.quadraticCurveTo(30, -28, 40, -6); ctx.stroke();
+    } else if (kind === 'cntower') {
+      // CN Tower (Toronto)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(-3, -64); ctx.lineTo(3, -64); ctx.lineTo(8, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.ellipse(0, -48, 13, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -64); ctx.lineTo(0, -82); ctx.stroke();
+    } else if (kind === 'tablemtn') {
+      // Table Mountain (Cape Town)
+      ctx.fillStyle = '#78716c';
+      ctx.beginPath(); ctx.moveTo(-38, 8); ctx.lineTo(-24, -28); ctx.lineTo(24, -28); ctx.lineTo(38, 8); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.roundRect(-24, -33, 48, 7, 4); ctx.fill();
+    }
+
+    // Mini landmark caption pill
+    if (label) {
+      ctx.font = '900 13px "M PLUS Rounded 1c", system-ui, sans-serif';
+      const tw = ctx.measureText(label).width + 12;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-tw / 2, 12, tw, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, 22);
+    }
+
     ctx.restore();
   }
 
-  function drawBoardBackground(ctx, t) {
+  let worldMapCache = null;
+  function getWorldMapCache() {
+    if (worldMapCache) return worldMapCache;
+    const scale = 0.5; // 4800 x 2400 offscreen cache -> crisp 4K detail & 60fps on iPad!
+    const off = document.createElement('canvas');
+    off.width = Math.round(WORLD_W * scale);
+    off.height = Math.round(WORLD_H * scale);
+    const c = off.getContext('2d');
+    c.scale(scale, scale);
+
     // Realistic Ocean Bathymetry Gradient
-    const ocean = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    const ocean = c.createLinearGradient(0, 0, 0, WORLD_H);
     ocean.addColorStop(0, '#0284c7');
     ocean.addColorStop(0.25, '#0ea5e9');
     ocean.addColorStop(0.55, '#38bdf8');
     ocean.addColorStop(0.85, '#0ea5e9');
     ocean.addColorStop(1, '#0369a1');
-    ctx.fillStyle = ocean;
-    ctx.fillRect(-500, -500, WORLD_W + 1000, WORLD_H + 1000);
+    c.fillStyle = ocean;
+    c.fillRect(0, 0, WORLD_W, WORLD_H);
 
     // Map Latitude & Longitude Graticule
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 2;
+    c.save();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    c.lineWidth = 2;
     for (let lon = -150; lon <= 180; lon += 30) {
       const [gx] = window.PBWorldMap ? window.PBWorldMap.project(lon, 0) : [0, 0];
-      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke();
+      c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, WORLD_H); c.stroke();
     }
     for (let lat = -60; lat <= 75; lat += 15) {
       const [, gy] = window.PBWorldMap ? window.PBWorldMap.project(0, lat) : [0, 0];
-      ctx.save();
+      c.save();
       if (lat === 0) {
-        ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
-        ctx.setLineDash([14, 10]);
-        ctx.lineWidth = 3;
+        c.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+        c.setLineDash([14, 10]);
+        c.lineWidth = 3;
       }
-      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke();
-      ctx.restore();
+      c.beginPath(); c.moveTo(0, gy); c.lineTo(WORLD_W, gy); c.stroke();
+      c.restore();
+    }
+    c.restore();
+
+    // Draw Realistic Coastlines from PBWorldMap (soft coastal shadow pass first, then country fills)
+    if (window.PBWorldMap && window.PBWorldMap.PROJECTED_LANDMASSES) {
+      c.save();
+      c.fillStyle = 'rgba(15, 23, 42, 0.18)';
+      for (const lm of window.PBWorldMap.PROJECTED_LANDMASSES) {
+        if (!lm.pts.length) continue;
+        c.beginPath();
+        lm.pts.forEach(([x, y], i) => { if (i === 0) c.moveTo(x, y + 9); else c.lineTo(x, y + 9); });
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+
+      for (const lm of window.PBWorldMap.PROJECTED_LANDMASSES) {
+        drawContinent(c, lm.pts, lm.fill, lm.stroke);
+      }
     }
 
-    // Animated Ocean Waves
-    ctx.strokeStyle = 'rgba(224, 242, 254, 0.30)';
+    // Continent & Ocean Labels (positioned via real lon/lat)
+    if (window.PBWorldMap) {
+      const P = window.PBWorldMap.project;
+      c.save();
+      c.font = '900 42px "M PLUS Rounded 1c", system-ui, sans-serif';
+      c.textAlign = 'center';
+      const labels = [
+        ['NORTH AMERICA', ...P(-100, 48), 'rgba(20, 83, 45, 0.34)'],
+        ['SOUTH AMERICA', ...P(-60, -16), 'rgba(20, 83, 45, 0.34)'],
+        ['EUROPE', ...P(18, 56), 'rgba(20, 83, 45, 0.34)'],
+        ['AFRICA', ...P(20, 8), 'rgba(146, 64, 14, 0.34)'],
+        ['ASIA', ...P(95, 52), 'rgba(6, 78, 59, 0.34)'],
+        ['AUSTRALIA', ...P(134, -26), 'rgba(154, 52, 18, 0.36)'],
+        ['🌊 ATLANTIC OCEAN', ...P(-35, 22), 'rgba(255, 255, 255, 0.36)'],
+        ['🌊 INDIAN OCEAN', ...P(78, -22), 'rgba(255, 255, 255, 0.36)'],
+        ['🌊 PACIFIC OCEAN', ...P(-145, -10), 'rgba(255, 255, 255, 0.36)']
+      ];
+      for (const [text, lx, ly, col] of labels) {
+        c.fillStyle = col;
+        c.fillText(text, lx, ly);
+      }
+      c.restore();
+
+      // 18 Iconic World Landmark Illustrations!
+      const landmarks = [
+        ['eiffel',     ...P(0.8, 46.2),    'エッフェル塔'],
+        ['bigben',     ...P(-3.8, 53.6),   'ビッグ・ベン'],
+        ['colosseum',  ...P(14.5, 40.2),   'コロッセオ'],
+        ['basil',      ...P(44.5, 58.5),   '聖ワシリイ大聖堂'],
+        ['parthenon',  ...P(22.5, 36.8),   'パルテノン神殿'],
+        ['pyramid',    ...P(26.2, 27.5),   'ピラミッド'],
+        ['burj',       ...P(57.8, 22.8),   'ブルジュ・ハリファ'],
+        ['taj',        ...P(81.5, 25.2),   'タージ・マハル'],
+        ['greatwall',  ...P(114.5, 41.2),  '万里の長城'],
+        ['tokyo',      ...P(135.8, 36.5),  '富士山＆東京タワー'],
+        ['mbs',        ...P(106.8, 0.8),   'マリーナベイ'],
+        ['opera',      ...P(146.5, -31.0), 'オペラハウス'],
+        ['christ',     ...P(-46.8, -20.5), 'キリスト像'],
+        ['mayan',      ...P(-89.5, 20.8),  'マヤ神殿'],
+        ['liberty',    ...P(-70.5, 42.2),  '自由の女神'],
+        ['goldengate', ...P(-123.5, 38.2), 'ゴールデンゲート'],
+        ['cntower',    ...P(-82.5, 46.8),  'CNタワー'],
+        ['tablemtn',   ...P(21.5, -31.2),  'テーブルマウンテン']
+      ];
+      for (const [kind, lx, ly, lbl] of landmarks) {
+        drawLandmarkIllustration(c, kind, lx, ly, lbl);
+      }
+    }
+
+    worldMapCache = off;
+    return off;
+  }
+
+  function drawBoardBackground(ctx, t) {
+    // Ocean backdrop outside world bounds
+    ctx.fillStyle = '#0369a1';
+    ctx.fillRect(-500, -500, WORLD_W + 1000, WORLD_H + 1000);
+
+    // Blit pre-rendered realistic world map + 18 landmarks at 60fps!
+    const cache = getWorldMapCache();
+    ctx.drawImage(cache, 0, 0, WORLD_W, WORLD_H);
+
+    // Subtle Animated Ocean Waves
+    ctx.save();
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.25)';
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 50; i++) {
       const wx = ((i * 317 + Math.sin(t * 0.7 + i) * 18) % WORLD_W);
       const wy = ((i * 229) % WORLD_H);
       ctx.beginPath();
@@ -260,37 +566,6 @@ window.PBLifeView = (() => {
       ctx.stroke();
     }
     ctx.restore();
-
-    // Draw Realistic Coastlines from PBWorldMap
-    if (window.PBWorldMap && window.PBWorldMap.PROJECTED_LANDMASSES) {
-      for (const lm of window.PBWorldMap.PROJECTED_LANDMASSES) {
-        drawContinent(ctx, lm.pts, lm.fill, lm.stroke);
-      }
-    }
-
-    // Continent & Ocean Labels (positioned via real lon/lat)
-    if (window.PBWorldMap) {
-      const P = window.PBWorldMap.project;
-      ctx.save();
-      ctx.font = '900 42px "M PLUS Rounded 1c", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      const labels = [
-        ['NORTH AMERICA', ...P(-100, 48), 'rgba(20, 83, 45, 0.36)'],
-        ['SOUTH AMERICA', ...P(-60, -16), 'rgba(20, 83, 45, 0.36)'],
-        ['EUROPE', ...P(18, 56), 'rgba(20, 83, 45, 0.36)'],
-        ['AFRICA', ...P(22, 6), 'rgba(146, 64, 14, 0.36)'],
-        ['ASIA', ...P(95, 52), 'rgba(6, 78, 59, 0.36)'],
-        ['AUSTRALIA', ...P(134, -26), 'rgba(154, 52, 18, 0.38)'],
-        ['🌊 ATLANTIC OCEAN', ...P(-35, 22), 'rgba(255, 255, 255, 0.36)'],
-        ['🌊 INDIAN OCEAN', ...P(78, -22), 'rgba(255, 255, 255, 0.36)'],
-        ['🌊 PACIFIC OCEAN', ...P(-145, -10), 'rgba(255, 255, 255, 0.36)']
-      ];
-      for (const [text, lx, ly, col] of labels) {
-        ctx.fillStyle = col;
-        ctx.fillText(text, lx, ly);
-      }
-      ctx.restore();
-    }
   }
 
   function drawCityPlate(ctx, x, y, text, isTown = false) {
