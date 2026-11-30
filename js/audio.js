@@ -5,9 +5,19 @@ window.PBAudio = (() => {
 
   const BGM_TRACKS = {
     lobby: 'bgm/lobby.mp3',
-    board1: 'bgm/board1.mp3',
-    board2: 'bgm/board2.mp3',
-    battle: 'bgm/boss.mp3'
+    town: 'bgm/town.mp3',
+    board1: 'bgm/map_adventure.mp3',
+    board2: 'bgm/board1.mp3',
+    board3: 'bgm/map_sunny.mp3',
+    board4: 'bgm/board2.mp3',
+    board5: 'bgm/fun_march.mp3',
+    board6: 'bgm/final_approach.mp3',
+    midboss1: 'bgm/midboss1.mp3',
+    midboss2: 'bgm/midboss2.mp3',
+    final_boss: 'bgm/final_boss.mp3',
+    battle: 'bgm/boss.mp3',
+    victory: 'bgm/victory.mp3',
+    defeat: 'bgm/defeat.mp3'
   };
 
   let currentBgmKey = null;

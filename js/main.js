@@ -728,11 +728,26 @@
       return;
     }
     if (gameState.phase === 'board') {
-      Sfx.playBgm(gameState.checkpointStage >= 2 ? 'board2' : 'board1');
-    } else if (gameState.phase === 'battle') {
-      Sfx.playBgm('battle');
+      if (gameState.subPhase === 'town' || gameState.subPhase === 'town_wait') {
+        Sfx.playBgm('town');
+        return;
+      }
+      const stg = gameState.checkpointStage || 0;
+      if (stg === 0) Sfx.playBgm('board1');      // 欧州・ロシア: map_ps_adventure
+      else if (stg === 1) Sfx.playBgm('board2'); // アフリカ縦断: 楽しく軽快に
+      else if (stg === 2) Sfx.playBgm('board3'); // 中東・南アジア: map_sunny_journey
+      else if (stg === 3) Sfx.playBgm('board4'); // シベリア・東アジア: かけっこ競争
+      else if (stg <= 5) Sfx.playBgm('board5');  // オセアニア・南米・北米: fun_lively_march
+      else Sfx.playBgm('board6');                // 最終進撃・大西洋: scifi_ps_cosmos
+    } else if (gameState.phase === 'battle' && gameState.battle) {
+      if (gameState.battle.isMidBoss) {
+        const midId = gameState.battle.bossId || '';
+        Sfx.playBgm(midId === 'mid_4' || midId === 'mid_5' ? 'midboss2' : 'midboss1');
+      } else {
+        Sfx.playBgm('final_boss');
+      }
     } else if (gameState.phase === 'result') {
-      Sfx.playBgm('lobby');
+      Sfx.playBgm(gameState.awards && gameState.awards.victory ? 'victory' : 'defeat');
     }
   }
 
