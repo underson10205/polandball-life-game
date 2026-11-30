@@ -107,6 +107,39 @@ window.PBAudio = (() => {
     osc.stop(t + dur + 0.02);
   }
 
+  const SE_TRACKS = {
+    decide:   'se/se_ui_decide.mp3',
+    cancel:   'se/se_ui_cancel.mp3',
+    cursor:   'se/se_ui_cursor.mp3',
+    idea:     'se/se_emotion_idea.mp3',
+    itemGet:  'se/se_happy_item_get.mp3',
+    sparkle:  'se/se_happy_sparkle.mp3',
+    levelup:  'se/se_happy_levelup.mp3',
+    fanfare:  'se/se_happy_fanfare.mp3',
+    gaan:     'se/se_shock_gaan.mp3',
+    fail:     'se/se_sad_fail.mp3',
+    angry:    'se/se_emotion_angry.mp3',
+    thunder:  'se/se_shock_thunder.mp3',
+    surprise: 'se/se_emotion_surprise.mp3',
+    heart:    'se/se_emotion_heart.mp3'
+  };
+
+  const seCache = {};
+  function playSe(key, vol = 0.55) {
+    if (muted || !SE_TRACKS[key]) return;
+    try {
+      if (!seCache[key]) {
+        const base = new Audio(SE_TRACKS[key]);
+        base.preload = 'auto';
+        seCache[key] = base;
+      }
+      const inst = seCache[key].cloneNode();
+      inst.volume = vol;
+      const p = inst.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) {}
+  }
+
   return {
     isMuted: () => muted,
     toggleMute: () => {
@@ -119,9 +152,13 @@ window.PBAudio = (() => {
     },
     playBgm,
     stopBgm,
+    playSe,
 
     click() {
-      tone(520, 0.06, 'triangle', 0.11, 0, 680);
+      playSe('decide', 0.45);
+    },
+    cancel() {
+      playSe('cancel', 0.45);
     },
     diceRoll() {
       // Momotetsu-style rattling dice roll!
@@ -130,66 +167,50 @@ window.PBAudio = (() => {
       }
     },
     diceLand() {
-      tone(523, 0.09, 'triangle', 0.16, 0, 659);
-      tone(784, 0.18, 'triangle', 0.16, 0.07, 1047);
+      playSe('idea', 0.55);
     },
     step() {
-      tone(360 + Math.random() * 70, 0.06, 'sine', 0.11, 0, 540);
+      playSe('cursor', 0.4);
     },
     coin() {
-      tone(988, 0.08, 'sine', 0.13, 0);
-      tone(1319, 0.18, 'sine', 0.13, 0.07);
+      playSe('itemGet', 0.52);
     },
     buy() {
-      tone(523, 0.07, 'triangle', 0.12, 0);
-      tone(659, 0.07, 'triangle', 0.12, 0.06);
-      tone(1047, 0.18, 'triangle', 0.13, 0.12);
+      playSe('itemGet', 0.58);
     },
     goodEvent() {
-      const notes = [523, 659, 784, 1047];
-      notes.forEach((n, i) => tone(n, 0.16, 'triangle', 0.13, i * 0.08));
+      playSe('sparkle', 0.55);
     },
     badEvent() {
-      const notes = [330, 311, 277, 220];
-      notes.forEach((n, i) => tone(n, 0.2, 'sawtooth', 0.08, i * 0.11));
+      playSe('gaan', 0.58);
     },
     town() {
-      const notes = [440, 554, 659, 880];
-      notes.forEach((n, i) => tone(n, 0.18, 'sine', 0.12, i * 0.09));
+      playSe('levelup', 0.52);
     },
     hit() {
-      tone(180, 0.12, 'sawtooth', 0.15, 0, 65);
-      tone(110, 0.15, 'square', 0.1, 0.02, 45);
+      playSe('angry', 0.55);
     },
     crit() {
-      tone(240, 0.14, 'sawtooth', 0.17, 0, 70);
-      tone(780, 0.12, 'triangle', 0.14, 0.04, 1180);
+      playSe('thunder', 0.62);
     },
     heal() {
-      tone(587, 0.12, 'sine', 0.12, 0, 740);
-      tone(740, 0.18, 'sine', 0.12, 0.09, 988);
+      playSe('heart', 0.55);
     },
     buff() {
-      tone(440, 0.1, 'triangle', 0.11, 0, 660);
-      tone(660, 0.16, 'triangle', 0.12, 0.08, 880);
+      playSe('levelup', 0.52);
     },
     bossRoar() {
-      tone(130, 0.45, 'sawtooth', 0.16, 0, 55);
-      tone(98, 0.5, 'square', 0.11, 0.06, 42);
+      playSe('thunder', 0.65);
     },
     unite() {
-      const notes = [392, 523, 659, 784, 1047, 1319];
-      notes.forEach((n, i) => tone(n, 0.22, 'triangle', 0.15, i * 0.07));
-      tone(196, 0.6, 'sawtooth', 0.12, 0.35, 98);
+      playSe('surprise', 0.62);
+      setTimeout(() => playSe('thunder', 0.58), 260);
     },
     victory() {
-      const notes = [523, 659, 784, 659, 784, 1047];
-      const times = [0, 0.12, 0.24, 0.38, 0.48, 0.6];
-      notes.forEach((n, i) => tone(n, 0.24, 'triangle', 0.15, times[i]));
+      playSe('fanfare', 0.65);
     },
     defeat() {
-      const notes = [392, 349, 311, 261];
-      notes.forEach((n, i) => tone(n, 0.32, 'sawtooth', 0.09, i * 0.22));
+      playSe('fail', 0.62);
     }
   };
 })();
