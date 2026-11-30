@@ -1308,9 +1308,25 @@ window.PBLifeLogic = (() => {
     const bossData = b.isMidBoss ? D.getMidBoss(b.bossId) : D.getBoss(b.bossId);
     b.bossTurnCount++;
 
-    const sk = (b.bossTurnCount % 2 === 0)
-      ? bossData.skills[3]
-      : pick(bossData.skills.slice(0, 3));
+    let sk;
+    if (b.isMidBoss) {
+      if (b.bossTurnCount % 4 === 0) {
+        sk = bossData.skills[3];
+      } else {
+        const normals = bossData.skills.slice(0, 3);
+        const singles = normals.filter(s => s.type === 'single');
+        const aoes = normals.filter(s => s.type !== 'single');
+        if (singles.length && aoes.length) {
+          sk = Math.random() < 0.62 ? pick(singles) : pick(aoes);
+        } else {
+          sk = pick(normals);
+        }
+      }
+    } else {
+      sk = (b.bossTurnCount % 3 === 0)
+        ? bossData.skills[3]
+        : pick(bossData.skills.slice(0, 3));
+    }
 
     const effBossAtk = Math.round(b.bossAtk * (b.bossDebuffAtk > 0 ? 0.78 : 1.0));
     const alive = state.players.filter(pl => pl.hp > 0);

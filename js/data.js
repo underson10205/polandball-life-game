@@ -513,7 +513,7 @@ window.PBLifeData = (() => {
       skills: [
         { name: '疾風弓矢の雨', type: 'aoe', mult: 1.26, msg: '無数の矢の雨が全員に降り注ぐ！' },
         { name: '大草原の蹄', type: 'aoe', mult: 1.38, msg: '地響きとともに全員を踏み荒らす！' },
-        { name: '蒼き狼の咆哮', type: 'aoe_debuff', mult: 1.2, msg: '威圧の咆哮が全員を襲う！' },
+        { name: '蒼き狼の突撃', type: 'single', mult: 1.78, msg: '鋭い騎馬突撃が一点直撃した！' },
         { name: 'ユーラシア大遠征', type: 'heavy_aoe', mult: 1.66, msg: '圧倒的な突撃が全員を襲う！！' }
       ]
     },
