@@ -1142,7 +1142,7 @@
       }
     } else if (activeTab === 'skill') {
       // Exact Dice item (choose any 1-6 roll!)
-      const exPrice = L.getItemPrice(p, 1200);
+      const exPrice = L.getItemPrice(p, 700);
       const canBuyEx = isMyTurn && p.gold >= exPrice;
       const exEl = document.createElement('div');
       exEl.className = 'shop-item';

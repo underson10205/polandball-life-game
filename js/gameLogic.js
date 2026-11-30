@@ -876,7 +876,7 @@ window.PBLifeLogic = (() => {
     }
 
     if (category === 'exact_dice') {
-      const price = getItemPrice(p, 1200);
+      const price = getItemPrice(p, 700);
       if (p.gold < price) return { ok: false, msg: 'お金が足りません！' };
       p.gold -= price;
       p.exactDice = (p.exactDice || 0) + 1;
