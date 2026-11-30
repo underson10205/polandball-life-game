@@ -740,11 +740,17 @@
       else if (stg <= 5) Sfx.playBgm('board5');  // オセアニア・南米・北米: fun_lively_march
       else Sfx.playBgm('board6');                // 最終進撃・大西洋: scifi_ps_cosmos
     } else if (gameState.phase === 'battle' && gameState.battle) {
+      const bid = gameState.battle.bossId || '';
       if (gameState.battle.isMidBoss) {
-        const midId = gameState.battle.bossId || '';
-        Sfx.playBgm(midId === 'mid_4' || midId === 'mid_5' ? 'midboss2' : 'midboss1');
+        if (bid === 'mid_1') Sfx.playBgm('midboss1');
+        else if (bid === 'mid_2') Sfx.playBgm('midboss_undyne');
+        else if (bid === 'mid_3') Sfx.playBgm('midboss_sans');
+        else if (bid === 'mid_4') Sfx.playBgm('midboss_mettaton');
+        else Sfx.playBgm('midboss2');
       } else {
-        Sfx.playBgm('final_boss');
+        if (bid === 'boss_ohio_king') Sfx.playBgm('midboss_sans');
+        else if (bid === 'boss_alien_king') Sfx.playBgm('battle');
+        else Sfx.playBgm('final_boss');
       }
     } else if (gameState.phase === 'result') {
       Sfx.playBgm(gameState.awards && gameState.awards.victory ? 'victory' : 'defeat');
